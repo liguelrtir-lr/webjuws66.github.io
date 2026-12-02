@@ -95,8 +95,9 @@
   details.grp .links{margin:6px 0 4px}
   .addrow{display:none;gap:6px;flex-direction:column;margin-top:10px}
   .editing .addrow{display:flex}
-  .addrow input, .settings input, .settings select{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+  .addrow input, .settings input, .settings select, .settings textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
   .small{font-size:12px;color:var(--muted);line-height:1.45}
+  .small a{color:var(--cyan-soft)}
   .hint{margin-top:12px}
   .hint code{color:var(--cyan-soft);font-family:inherit}
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
@@ -113,7 +114,7 @@
   .copy{margin-top:6px;background:transparent;border:1px solid var(--line);color:var(--cyan-soft);border-radius:8px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
   details.ex summary{cursor:pointer;color:var(--cyan-soft);font-weight:600;margin:8px 0 4px}
   /* Réglages */
-  dialog{background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:calc(100% - 24px);padding:20px}
+  dialog{max-height:90vh;overflow:auto;background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:calc(100% - 24px);padding:20px}
   dialog::backdrop{background:rgba(0,0,0,.65)}
   .settings{display:flex;flex-direction:column;gap:10px}
   .settings label{font-size:13px;color:var(--cyan-soft)}
@@ -151,7 +152,7 @@
         <div class="tabs" id="bookTabs"></div>
         <div class="booklist" id="bookList"></div>
         <form class="bookform" id="bookForm" autocomplete="off"></form>
-        <div class="small" style="margin-top:8px">Enregistré sur cet appareil uniquement (Mac et iPhone ont chacun leur carnet).</div>
+        <div class="small" id="syncNote" style="margin-top:8px"></div>
       </div>
     </section>
 
@@ -242,7 +243,7 @@
     <input id="sKey" type="password" placeholder="sk-ant-…" autocomplete="off">
     <div class="small">Facultatif. Sans clé, Jarvis comprend seulement les commandes simples.
       La clé reste <b>uniquement dans ce navigateur</b>, sur cet appareil : elle n'est jamais envoyée sur GitHub.
-      Elle se crée sur console.anthropic.com (compte séparé de l'abonnement Claude, payé à l'usage : quelques centimes par jour d'utilisation normale).
+      Elle se crée sur platform.claude.com (compte séparé de l'abonnement Claude, payé à l'usage : quelques centimes par jour d'utilisation normale).
       <span class="warn">Fixez une limite de dépense dans la console.</span></div>
     <label for="sModel">Modèle</label>
     <select id="sModel">
@@ -251,6 +252,12 @@
     </select>
     <label for="sCity">Ville pour la météo</label>
     <input id="sCity" placeholder="Saint-Cyprien">
+    <label for="sFb" style="margin-top:6px">Synchronisation Mac ↔ iPhone (Firebase, facultatif)</label>
+    <textarea id="sFb" rows="3" placeholder="Collez ici le bloc « const firebaseConfig = { … } » (une seule fois par appareil)"></textarea>
+    <input id="sFbEmail" type="email" placeholder="E-mail créé dans Firebase" autocomplete="username">
+    <input id="sFbPass" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <div style="display:flex;gap:8px"><button type="button" class="btn" id="fbConnect">Connecter</button><button type="button" class="btn ghost" id="fbLogout">Déconnecter</button></div>
+    <div class="small" id="fbStatus"></div>
     <div class="row">
       <button class="btn ghost" value="cancel" formnovalidate>Annuler</button>
       <button class="btn" id="saveSettings" value="ok">Enregistrer</button>
@@ -387,7 +394,7 @@
         <div class="links">${cust.map(x => linkHtml(x.l, x.i)).join('') || '<span class="small">Aucun pour le moment.</span>'}</div></details>`);
     $('groups').innerHTML = blocks.join('') || '<div class="small">Aucun raccourci ne correspond.</div>';
     $('groups').querySelectorAll('.del').forEach(el => el.onclick = e => {
-      e.preventDefault(); e.stopPropagation(); custom.splice(+el.dataset.i, 1); store.set('custom', custom); renderLinks(); });
+      e.preventDefault(); e.stopPropagation(); custom.splice(+el.dataset.i, 1); store.set('custom', custom); syncPush('custom', custom); renderLinks(); });
     if(!toks.length) $('groups').querySelectorAll('details.grp').forEach(d => d.ontoggle = () => {
       const s = new Set(store.get('open', ['Ligue LR – Missions']));
       d.open ? s.add(d.dataset.g) : s.delete(d.dataset.g); store.set('open', [...s]); });
@@ -402,7 +409,7 @@
     const name = $('newName').value.trim(); let url = $('newUrl').value.trim();
     if(!name || !url) return;
     if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
-    custom.push({name, url, icon:$('newIcon').value.trim()}); store.set('custom', custom); renderLinks();
+    custom.push({name, url, icon:$('newIcon').value.trim()}); store.set('custom', custom); syncPush('custom', custom); renderLinks();
     $('newName').value = $('newUrl').value = $('newIcon').value = '';
   };
   renderLinks();
@@ -516,7 +523,7 @@
                show:x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`}
   };
   let bookTab = store.get('bookTab', 'notes');
-  function saveList(k, arr){ const b = BOOK[k]; if(b.sort) arr.sort(b.sort); store.set(k, arr); renderBook(); }
+  function saveList(k, arr){ const b = BOOK[k]; if(b.sort) arr.sort(b.sort); store.set(k, arr); renderBook(); syncPush(k, arr); }
   function renderBook(){
     $('bookTabs').innerHTML = Object.entries(BOOK).map(([k, b]) =>
       `<button type="button" class="${k === bookTab ? 'on' : ''}" data-k="${k}">${b.label}<span class="n">${L(k).length || ''}</span></button>`).join('');
@@ -546,6 +553,113 @@
     for(const c of L('contacts')){ const cn = norm(c.name); if(cn && (n.includes(cn) || n.split(' ').includes(cn.split(' ')[0])) && (!best || cn.length > norm(best.name).length)) best = c; }
     return best;
   }
+
+  /* ================= Synchronisation Firebase (Mac ↔ iPhone) ================= */
+  const SYNC_KEYS = ['notes','courses','rappels','agenda','contacts','playlists','custom'];
+  const FBV = '10.12.2';
+  let fbUser = null, fbReady = false, fbListeners = [], fbError = '';
+  function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.head.appendChild(s); }); }
+  function parseFbConfig(text){
+    let c = null;
+    try{ c = JSON.parse(text); }catch(e){
+      c = {}; const re = /(\w+)\s*:\s*["']([^"']+)["']/g; let m;
+      while((m = re.exec(text))) c[m[1]] = m[2];
+    }
+    if(!c || !c.apiKey || !c.projectId) return null;
+    if(!c.authDomain) c.authDomain = c.projectId + '.firebaseapp.com';
+    if(!c.databaseURL) c.databaseURL = `https://${c.projectId}-default-rtdb.europe-west1.firebasedatabase.app`;
+    return c;
+  }
+  async function fbInit(){
+    if(window.firebase && firebase.apps && firebase.apps.length) return true;
+    const c = store.get('fbcfg', null); if(!c) return false;
+    try{
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database-compat.js`);
+      firebase.initializeApp(c);
+      firebase.auth().onAuthStateChanged(u => { fbUser = u; if(u) startSync(); else stopSync(); });
+      return true;
+    }catch(e){ fbError = 'Impossible de charger Firebase (connexion internet ?).'; updateSyncStatus(); return false; }
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function applyRemote(k, arr){
+    if(same(arr, store.get(k, []))) return;
+    store.set(k, arr);
+    if(k === 'custom'){ custom = arr; renderLinks(); } else renderBook();
+  }
+  async function startSync(){
+    stopSync(); fbError = '';
+    const base = firebase.database().ref('jarvis/' + fbUser.uid);
+    try{
+      const remote = (await base.once('value')).val() || {};
+      const merged = store.get('fbmerged', '') === fbUser.uid;
+      for(const k of SYNC_KEYS){
+        const local = store.get(k, []);
+        let rem = null; try{ rem = remote[k] != null ? JSON.parse(remote[k]) : null; }catch(e){}
+        if(rem === null){ if(local.length) await base.child(k).set(JSON.stringify(local)); continue; }
+        if(!merged && local.length){ // première connexion de cet appareil : on fusionne sans rien perdre
+          const all = rem.slice(); local.forEach(x => { if(!all.some(y => same(x, y))) all.push(x); });
+          if(BOOK[k] && BOOK[k].sort) all.sort(BOOK[k].sort);
+          if(!same(all, rem)) await base.child(k).set(JSON.stringify(all));
+          applyRemote(k, all);
+        } else applyRemote(k, rem);
+      }
+      store.set('fbmerged', fbUser.uid);
+      for(const k of SYNC_KEYS){
+        const ref = base.child(k);
+        const cb = s => { const v = s.val(); if(v == null) return; try{ applyRemote(k, JSON.parse(v)); }catch(e){} };
+        ref.on('value', cb, err => { fbError = 'Accès refusé à la base : vérifiez les règles Firebase.'; updateSyncStatus(); });
+        fbListeners.push([ref, cb]);
+      }
+      fbReady = true;
+    }catch(e){
+      fbError = /permission/i.test(e.message) ? 'Accès refusé à la base : vérifiez les règles Firebase.'
+              : 'Base introuvable : vérifiez que la Realtime Database est créée (région Belgique).';
+    }
+    updateSyncStatus();
+  }
+  function stopSync(){ fbListeners.forEach(([r, cb]) => r.off('value', cb)); fbListeners = []; fbReady = false; updateSyncStatus(); }
+  function syncPush(k, arr){
+    if(fbReady && fbUser) firebase.database().ref(`jarvis/${fbUser.uid}/${k}`).set(JSON.stringify(arr))
+      .catch(() => { fbError = "Échec de l'envoi vers Firebase."; updateSyncStatus(); });
+  }
+  function updateSyncStatus(){
+    const on = fbReady && fbUser;
+    $('syncNote').innerHTML = on ? '🔄 Synchronisé entre vos appareils.'
+      : 'Enregistré sur cet appareil uniquement. <a href="#" id="syncLink">Activer la synchronisation</a>';
+    const l = $('syncLink'); if(l) l.onclick = e => { e.preventDefault(); $('openSettings').click(); };
+    $('fbStatus').innerHTML = fbError ? `<span class="warn">${esc(fbError)}</span>`
+      : on ? `<span style="color:var(--ok)">● Connecté (${esc(fbUser.email || '')}) – synchronisation active</span>`
+      : store.get('fbcfg', null) ? 'Configuration enregistrée – connectez-vous.' : 'Non configurée.';
+    $('fbLogout').style.display = on ? '' : 'none';
+  }
+  $('fbConnect').onclick = async () => {
+    fbError = '';
+    const txt = $('sFb').value.trim();
+    if(txt){
+      const c = parseFbConfig(txt);
+      if(!c){ fbError = 'Configuration Firebase illisible : collez tout le bloc « const firebaseConfig = {…} ».'; updateSyncStatus(); return; }
+      const old = store.get('fbcfg', null);
+      store.set('fbcfg', c);
+      if(window.firebase && firebase.apps && firebase.apps.length && !same(old, c)){ alert('Configuration enregistrée. La page va se recharger : reconnectez-vous ensuite.'); location.reload(); return; }
+    }
+    if(!store.get('fbcfg', null)){ fbError = "Collez d'abord la configuration Firebase."; updateSyncStatus(); return; }
+    const email = $('sFbEmail').value.trim(), pass = $('sFbPass').value;
+    if(!email || !pass){ fbError = "Saisissez l'e-mail et le mot de passe créés dans Firebase."; updateSyncStatus(); return; }
+    $('fbStatus').textContent = 'Connexion…';
+    if(!(await fbInit())) return;
+    try{ await firebase.auth().signInWithEmailAndPassword(email, pass); $('sFbPass').value = ''; }
+    catch(e){
+      fbError = /operation-not-allowed/.test(e.code) ? 'Activez « E-mail/Mot de passe » dans Firebase → Authentication.'
+        : /invalid|wrong-password|user-not-found/.test(e.code) ? 'E-mail ou mot de passe incorrect.'
+        : /network/.test(e.code) ? 'Pas de connexion internet.' : 'Erreur : ' + (e.code || e.message);
+      updateSyncStatus();
+    }
+  };
+  $('fbLogout').onclick = async () => { if(window.firebase && firebase.apps.length) await firebase.auth().signOut(); };
+  updateSyncStatus();
+  if(store.get('fbcfg', null)) fbInit();
 
   /* ================= Minuteurs, match, compte à rebours ================= */
   const timers = [];
