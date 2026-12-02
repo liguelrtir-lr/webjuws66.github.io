@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="theme-color" content="#050b14">
+<meta name="robots" content="noindex">
+<title>J.A.R.V.I.S.</title>
+<style>
+  :root{
+    --bg:#050b14; --panel:rgba(12,32,52,.55); --line:rgba(0,212,255,.25);
+    --cyan:#00d4ff; --cyan-soft:#7fe9ff; --ink:#d8f6ff; --muted:#6f9bb0;
+    --warn:#ffb347; --err:#ff6b6b; --ok:#5dffb0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{background:
+    radial-gradient(circle at 50% 30%, rgba(0,212,255,.10), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(0,212,255,.035) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, rgba(0,212,255,.035) 0 1px, transparent 1px 40px), var(--bg);
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand{letter-spacing:.42em;font-weight:300;font-size:20px;color:var(--cyan);text-shadow:0 0 12px rgba(0,212,255,.6)}
+  .brand small{display:block;letter-spacing:.18em;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .iconbtn{background:transparent;border:1px solid var(--line);color:var(--cyan-soft);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px}
+  .iconbtn:hover{border-color:var(--cyan)}
+  .grid{display:grid;grid-template-columns:300px 1fr 300px;gap:16px}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px);
+    box-shadow:inset 0 0 30px rgba(0,212,255,.05)}
+  .panel h3{margin:0 0 12px;font-size:11.5px;letter-spacing:.25em;color:var(--muted);font-weight:600;text-transform:uppercase}
+  .clock{font-size:54px;font-weight:200;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px rgba(0,212,255,.55);line-height:1}
+  .clock .sec{font-size:22px;color:var(--cyan)}
+  .date{margin-top:6px;color:var(--cyan-soft);text-transform:capitalize}
+  .wx-now{display:flex;align-items:center;gap:12px;margin-top:4px}
+  .wx-temp{font-size:40px;font-weight:200;color:#fff}
+  .wx-desc{color:var(--cyan-soft);font-size:14px}
+  .wx-sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .wx-days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .wx-day{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12.5px}
+  .wx-day b{display:block;color:var(--cyan-soft);font-weight:600;text-transform:capitalize}
+  .wx-day .ic{font-size:20px;margin:3px 0}
+  /* Centre : réacteur */
+  .core{display:flex;flex-direction:column;align-items:center}
+  .reactor{position:relative;width:230px;height:230px;margin:6px auto 10px;border:none;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+  .reactor svg{width:100%;height:100%;overflow:visible}
+  .ring{transform-origin:115px 115px}
+  .r1{animation:spin 18s linear infinite}
+  .r2{animation:spin 11s linear infinite reverse}
+  .r3{animation:spin 7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .reactor .glow{filter:drop-shadow(0 0 10px rgba(0,212,255,.9))}
+  .reactor.listening .r1{animation-duration:3s}
+  .reactor.listening .r2{animation-duration:2s}
+  .reactor.listening .r3{animation-duration:1.2s}
+  .reactor.listening .center{fill:#bff6ff}
+  .reactor.speaking .center{animation:pulse .5s ease-in-out infinite alternate}
+  .reactor.thinking .r3{animation-duration:.8s}
+  @keyframes pulse{from{opacity:.55}to{opacity:1}}
+  .status{min-height:22px;color:var(--cyan-soft);font-size:14px;letter-spacing:.06em;text-align:center}
+  .say{display:flex;gap:8px;width:100%;margin-top:12px}
+  .say input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;outline:none}
+  .say input:focus{border-color:var(--cyan)}
+  .say button{background:var(--cyan);color:#022;border:none;border-radius:12px;padding:0 16px;font-weight:700;cursor:pointer;font:inherit}
+  .log{width:100%;margin-top:14px;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .msg{padding:9px 12px;border-radius:12px;font-size:14.5px;line-height:1.45;max-width:92%;white-space:pre-wrap}
+  .msg.me{align-self:flex-end;background:rgba(0,212,255,.14);border:1px solid var(--line)}
+  .msg.j{align-self:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .msg.j::before{content:"JARVIS";display:block;font-size:10px;letter-spacing:.25em;color:var(--cyan);margin-bottom:3px}
+  .msg a{color:var(--cyan)}
+  .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:13px;color:var(--muted)}
+  .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  /* Liens */
+  .links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .link{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;position:relative;transition:.15s}
+  .link:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,212,255,.25)}
+  .link .ic{font-size:18px;display:block;margin-bottom:3px}
+  .link .del{position:absolute;top:4px;right:6px;color:var(--err);display:none;cursor:pointer;font-size:14px}
+  .editing .link .del{display:block}
+  .addrow{display:none;gap:6px;flex-direction:column;margin-top:10px}
+  .editing .addrow{display:flex}
+  .addrow input, .settings input, .settings select{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+  .small{font-size:12px;color:var(--muted);line-height:1.45}
+  .hint{margin-top:12px}
+  .hint code{color:var(--cyan-soft);font-family:inherit}
+  /* Réglages */
+  dialog{background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:calc(100% - 24px);padding:20px}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  .settings{display:flex;flex-direction:column;gap:10px}
+  .settings label{font-size:13px;color:var(--cyan-soft)}
+  .row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .btn{background:var(--cyan);color:#022;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font:inherit}
+  .btn.ghost{background:transparent;color:var(--cyan-soft);border:1px solid var(--line)}
+  .warn{color:var(--warn)}
+  .timers{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .timer{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+  .timer b{font-variant-numeric:tabular-nums;color:#fff;font-size:18px;font-weight:300}
+  .timer button{background:none;border:none;color:var(--err);cursor:pointer;font-size:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">J.A.R.V.I.S.<small>ASSISTANT PERSONNEL</small></div>
+    <button class="iconbtn" id="openSettings">⚙︎ Réglages</button>
+  </header>
+
+  <div class="grid">
+    <!-- Gauche : heure + météo -->
+    <section>
+      <div class="panel">
+        <h3>Heure locale</h3>
+        <div class="clock" id="clock">--:--<span class="sec"></span></div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Météo · <span id="wxCity">Saint-Cyprien</span></h3>
+        <div id="wx"><div class="small">Chargement…</div></div>
+      </div>
+    </section>
+
+    <!-- Centre : réacteur + conversation -->
+    <section class="panel core">
+      <button class="reactor" id="reactor" aria-label="Parler à Jarvis">
+        <svg viewBox="0 0 230 230">
+          <defs>
+            <radialGradient id="g" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#e9fdff"/><stop offset=".45" stop-color="#00d4ff"/><stop offset="1" stop-color="#003a52"/>
+            </radialGradient>
+          </defs>
+          <g class="glow">
+            <circle cx="115" cy="115" r="108" fill="none" stroke="rgba(0,212,255,.25)" stroke-width="1"/>
+            <g class="ring r1"><circle cx="115" cy="115" r="100" fill="none" stroke="#00d4ff" stroke-width="2" stroke-dasharray="40 14 6 14"/></g>
+            <g class="ring r2"><circle cx="115" cy="115" r="82" fill="none" stroke="#7fe9ff" stroke-width="5" stroke-dasharray="3 9" opacity=".8"/></g>
+            <g class="ring r3"><circle cx="115" cy="115" r="64" fill="none" stroke="#00d4ff" stroke-width="2.5" stroke-dasharray="70 30"/></g>
+            <circle cx="115" cy="115" r="46" fill="none" stroke="rgba(0,212,255,.6)" stroke-width="1.5"/>
+            <circle class="center" cx="115" cy="115" r="34" fill="url(#g)"/>
+          </g>
+        </svg>
+      </button>
+      <div class="status" id="status">Touchez le réacteur pour parler</div>
+      <div class="opts">
+        <label><input type="checkbox" id="optVoice" checked> Réponse vocale</label>
+        <label id="wakeWrap"><input type="checkbox" id="optWake"> Écoute « Jarvis » en continu</label>
+      </div>
+      <form class="say" id="sayForm" autocomplete="off">
+        <input id="sayInput" placeholder="Ou tapez votre demande…" enterkeyhint="send">
+        <button type="submit">➤</button>
+      </form>
+      <div class="log" id="log"></div>
+    </section>
+
+    <!-- Droite : liens + minuteurs -->
+    <section>
+      <div class="panel" id="linksPanel">
+        <h3 style="display:flex;justify-content:space-between;align-items:center">Raccourcis
+          <button class="iconbtn" id="editLinks" style="padding:3px 9px;font-size:12px">Modifier</button></h3>
+        <div class="links" id="links"></div>
+        <div class="addrow">
+          <input id="newName" placeholder="Nom (ex. Résultats)">
+          <input id="newUrl" placeholder="Adresse https://…">
+          <input id="newIcon" placeholder="Emoji (facultatif)" maxlength="4">
+          <button class="btn" id="addLink">Ajouter</button>
+          <button class="btn ghost" id="resetLinks">Remettre les liens par défaut</button>
+        </div>
+        <div class="small hint">Dites : <code>ouvre</code> + le nom d'un raccourci.</div>
+        <div class="timers" id="timers"></div>
+      </div>
+      <div class="panel small" style="margin-top:16px">
+        <h3>Exemples</h3>
+        « Quelle heure est-il ? »<br>
+        « Quel temps fait-il ? »<br>
+        « Ouvre mission bénévoles »<br>
+        « Minuteur 10 minutes »<br>
+        « Cherche championnat de France 10 m »<br>
+        « Stop »<br>
+        <span id="aiHint"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Réglages -->
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <h3 style="margin:0 0 4px;color:var(--cyan);letter-spacing:.15em;font-size:14px">RÉGLAGES</h3>
+    <label for="sName">Comment Jarvis doit-il vous appeler ?</label>
+    <input id="sName" placeholder="ex. Gérard, Monsieur…">
+    <label for="sVoice">Voix</label>
+    <select id="sVoice"></select>
+    <label for="sKey">Clé d'API Anthropic (pour la conversation intelligente)</label>
+    <input id="sKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+    <div class="small">Facultatif. Sans clé, Jarvis comprend seulement les commandes simples.
+      La clé reste <b>uniquement dans ce navigateur</b>, sur cet appareil : elle n'est jamais envoyée sur GitHub.
+      Elle se crée sur console.anthropic.com (compte séparé de l'abonnement Claude, payé à l'usage : quelques centimes par jour d'utilisation normale).
+      <span class="warn">Fixez une limite de dépense dans la console.</span></div>
+    <label for="sModel">Modèle</label>
+    <select id="sModel">
+      <option value="claude-haiku-5-5">Rapide et économique (Haiku 5.5)</option>
+      <option value="claude-sonnet-5-5">Plus intelligent (Sonnet 5.5)</option>
+    </select>
+    <label for="sCity">Ville pour la météo</label>
+    <input id="sCity" placeholder="Saint-Cyprien">
+    <div class="row">
+      <button class="btn ghost" value="cancel" formnovalidate>Annuler</button>
+      <button class="btn" id="saveSettings" value="ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem('jarvis.' + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem('jarvis.' + k, JSON.stringify(v)); }catch(e){} }
+  };
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+  /* ================= Réglages ================= */
+  const cfg = Object.assign({ name:'Gérard', voice:'', key:'', model:'claude-haiku-5-5',
+    city:{name:'Saint-Cyprien', lat:42.618, lon:3.006} }, store.get('cfg', {}));
+  const saveCfg = () => store.set('cfg', cfg);
+
+  /* ================= Horloge ================= */
+  const fmtDate = new Intl.DateTimeFormat('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  function tick(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    $('clock').innerHTML = `${p(d.getHours())}:${p(d.getMinutes())}<span class="sec">:${p(d.getSeconds())}</span>`;
+    $('date').textContent = fmtDate.format(d);
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ================= Météo (Open-Meteo, gratuit) ================= */
+  const WMO = {0:['Ciel dégagé','☀️'],1:['Plutôt dégagé','🌤️'],2:['Partiellement nuageux','⛅'],3:['Couvert','☁️'],
+    45:['Brouillard','🌫️'],48:['Brouillard givrant','🌫️'],51:['Bruine légère','🌦️'],53:['Bruine','🌦️'],55:['Bruine forte','🌦️'],
+    56:['Bruine verglaçante','🌧️'],57:['Bruine verglaçante','🌧️'],61:['Pluie faible','🌧️'],63:['Pluie','🌧️'],65:['Forte pluie','🌧️'],
+    66:['Pluie verglaçante','🌧️'],67:['Pluie verglaçante','🌧️'],71:['Neige faible','🌨️'],73:['Neige','🌨️'],75:['Forte neige','❄️'],77:['Grains de neige','🌨️'],
+    80:['Averses','🌦️'],81:['Averses','🌧️'],82:['Fortes averses','⛈️'],85:['Averses de neige','🌨️'],86:['Averses de neige','❄️'],
+    95:['Orage','⛈️'],96:['Orage avec grêle','⛈️'],99:['Orage avec grêle','⛈️']};
+  const wmo = c => WMO[c] || ['—','🌡️'];
+  let weather = null;
+  async function loadWeather(){
+    $('wxCity').textContent = cfg.city.name;
+    try{
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${cfg.city.lat}&longitude=${cfg.city.lon}` +
+        `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=4`;
+      const r = await fetch(u); if(!r.ok) throw new Error(r.status);
+      weather = await r.json();
+      const c = weather.current, [desc, ic] = wmo(c.weather_code), dl = weather.daily;
+      const dayName = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short'});
+      $('wx').innerHTML = `<div class="wx-now"><span style="font-size:38px">${ic}</span>
+          <div><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${desc}</div></div></div>
+        <div class="wx-sub">Ressenti ${Math.round(c.apparent_temperature)}° · vent ${Math.round(c.wind_speed_10m)} km/h ·
+          aujourd'hui ${Math.round(dl.temperature_2m_min[0])}° / ${Math.round(dl.temperature_2m_max[0])}°</div>
+        <div class="wx-days">${[1,2,3].map(i => `<div class="wx-day"><b>${dayName(dl.time[i])}</b>
+          <div class="ic">${wmo(dl.weather_code[i])[1]}</div>${Math.round(dl.temperature_2m_min[i])}° / ${Math.round(dl.temperature_2m_max[i])}°
+          <div class="small">pluie ${dl.precipitation_probability_max[i] ?? 0} %</div></div>`).join('')}</div>`;
+    }catch(e){ $('wx').innerHTML = '<div class="small">Météo indisponible pour le moment.</div>'; }
+  }
+  function weatherSentence(){
+    if(!weather) return "Je n'ai pas encore les données météo.";
+    const c = weather.current, dl = weather.daily;
+    return `À ${cfg.city.name}, ${wmo(c.weather_code)[0].toLowerCase()}, ${Math.round(c.temperature_2m)} degrés, ` +
+      `ressenti ${Math.round(c.apparent_temperature)}. Aujourd'hui entre ${Math.round(dl.temperature_2m_min[0])} et ${Math.round(dl.temperature_2m_max[0])} degrés. ` +
+      `Demain : ${wmo(dl.weather_code[1])[0].toLowerCase()}, maximum ${Math.round(dl.temperature_2m_max[1])} degrés, ${dl.precipitation_probability_max[1] ?? 0} % de risque de pluie.`;
+  }
+  loadWeather(); setInterval(loadWeather, 30*60*1000);
+
+  /* ================= Raccourcis ================= */
+  const DEFAULT_LINKS = [
+    {name:'Formulaires missions', url:'index.html', icon:'📋'},
+    {name:'Mission bénévoles', url:'mission-benevoles.html', icon:'🤝'},
+    {name:'Mission arbitres', url:'mission-arbitres.html', icon:'⚖️'},
+    {name:'Mission comité', url:'Mission-comite.html', icon:'🏛️'},
+    {name:'Encadrement jeunes', url:'mission-encadrement-jeunes.html', icon:'🎯'},
+    {name:'Formation', url:'formation.html', icon:'🎓'},
+    {name:'GitHub', url:'https://github.com/liguelrtir-lr', icon:'🐙'},
+    {name:'Gmail', url:'https://mail.google.com', icon:'✉️'},
+    {name:'Instagram Ligue', url:'https://www.instagram.com/ligue_de_tir_lr/', icon:'📸'},
+    {name:'Claude', url:'https://claude.ai', icon:'✳️'}
+  ];
+  let links = store.get('links', DEFAULT_LINKS);
+  function renderLinks(){
+    $('links').innerHTML = links.map((l,i) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener">
+      <span class="ic">${esc(l.icon || '🔗')}</span>${esc(l.name)}<span class="del" data-i="${i}" title="Supprimer">✕</span></a>`).join('');
+    $('links').querySelectorAll('.del').forEach(el => el.onclick = e => {
+      e.preventDefault(); e.stopPropagation(); links.splice(+el.dataset.i, 1); store.set('links', links); renderLinks(); });
+  }
+  $('editLinks').onclick = () => {
+    const p = $('linksPanel'); p.classList.toggle('editing');
+    $('editLinks').textContent = p.classList.contains('editing') ? 'Terminé' : 'Modifier';
+  };
+  $('addLink').onclick = () => {
+    const name = $('newName').value.trim(); let url = $('newUrl').value.trim();
+    if(!name || !url) return;
+    if(!/^https?:\/\//i.test(url) && !/\.html?$/i.test(url)) url = 'https://' + url;
+    links.push({name, url, icon:$('newIcon').value.trim()}); store.set('links', links); renderLinks();
+    $('newName').value = $('newUrl').value = $('newIcon').value = '';
+  };
+  $('resetLinks').onclick = () => { links = DEFAULT_LINKS.slice(); store.set('links', links); renderLinks(); };
+  renderLinks();
+  function findLink(q){
+    const n = norm(q); if(!n) return null;
+    let best = null, score = 0;
+    for(const l of links){
+      const ln = norm(l.name);
+      if(ln === n) return l;
+      const words = n.split(' ').filter(w => w.length > 2);
+      const s = (ln.includes(n) || n.includes(ln) ? 5 : 0) + words.filter(w => ln.includes(w)).length;
+      if(s > score){ score = s; best = l; }
+    }
+    return score ? best : null;
+  }
+
+  /* ================= Voix (synthèse) ================= */
+  const synth = window.speechSynthesis;
+  let voices = [];
+  function loadVoices(){
+    if(!synth) return;
+    voices = synth.getVoices().filter(v => /^fr/i.test(v.lang));
+    const sel = $('sVoice');
+    sel.innerHTML = voices.length ? voices.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${v.lang})</option>`).join('')
+                                  : '<option value="">Voix française par défaut</option>';
+    if(!cfg.voice){ const pref = voices.find(v => /thomas|daniel|nicolas|henri|paul/i.test(v.name)) || voices[0]; if(pref) cfg.voice = pref.name; }
+    sel.value = cfg.voice;
+  }
+  if(synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
+  function speak(text){
+    return new Promise(res => {
+      if(!synth || !$('optVoice').checked || !text){ res(); return; }
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*#_`>]/g,'').replace(/https?:\/\/\S+/g,'le lien'));
+      u.lang = 'fr-FR'; u.rate = 1.03; u.pitch = .95;
+      const v = voices.find(v => v.name === cfg.voice); if(v) u.voice = v;
+      u.onstart = () => setMode('speaking');
+      u.onend = u.onerror = () => { setMode(''); res(); };
+      synth.speak(u);
+    });
+  }
+
+  /* ================= Affichage ================= */
+  const reactor = $('reactor');
+  function setMode(m){ reactor.className = 'reactor' + (m ? ' ' + m : '');
+    $('status').textContent = {listening:'Je vous écoute…', thinking:'Analyse en cours…', speaking:'', '':wakeOn ? 'En veille – dites « Jarvis »' : 'Touchez le réacteur pour parler'}[m] ?? ''; }
+  function addMsg(who, html){
+    const d = document.createElement('div'); d.className = 'msg ' + who; d.innerHTML = html;
+    $('log').prepend(d); return d;
+  }
+  async function reply(text, html){ addMsg('j', html || esc(text)); await speak(text); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  /* ================= Minuteurs ================= */
+  const timers = [];
+  function addTimer(sec, label){
+    const t = {end: Date.now() + sec*1000, label, id: Math.random()};
+    timers.push(t); renderTimers();
+  }
+  function renderTimers(){
+    $('timers').innerHTML = timers.map((t,i) => {
+      const s = Math.max(0, Math.round((t.end - Date.now())/1000));
+      return `<div class="timer"><span>⏱ ${esc(t.label)}</span><b>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</b>
+        <button data-i="${i}" title="Annuler">✕</button></div>`;
+    }).join('');
+    $('timers').querySelectorAll('button').forEach(b => b.onclick = () => { timers.splice(+b.dataset.i,1); renderTimers(); });
+  }
+  setInterval(() => {
+    for(let i = timers.length - 1; i >= 0; i--){
+      if(Date.now() >= timers[i].end){ const t = timers.splice(i,1)[0]; beep(); reply(`${cfg.name}, le minuteur ${t.label} est terminé.`); }
+    }
+    if(timers.length) renderTimers(); else if($('timers').innerHTML) $('timers').innerHTML = '';
+  }, 500);
+  function beep(){
+    try{ const a = new (window.AudioContext || window.webkitAudioContext)();
+      [0, .35, .7].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+        g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .3);
+        o.start(a.currentTime + t); o.stop(a.currentTime + t + .3); });
+    }catch(e){}
+  }
+  const NUMS = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,quarantecinq:45,soixante:60};
+  function parseDuration(n){
+    let total = 0, found = false;
+    const re = /(\d+|[a-z]+)\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)\b/g; let m;
+    while((m = re.exec(n))){
+      const v = /^\d+$/.test(m[1]) ? +m[1] : NUMS[m[1]]; if(!v) continue;
+      found = true; const u = m[2];
+      total += /^h/.test(u) ? v*3600 : /^m/.test(u) ? v*60 : v;
+    }
+    if(/et demie/.test(n) && /minute/.test(n)) total += 30;
+    return found ? total : null;
+  }
+  function durationText(s){
+    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60, p = [];
+    if(h) p.push(h + (h > 1 ? ' heures' : ' heure')); if(m) p.push(m + (m > 1 ? ' minutes' : ' minute')); if(sec) p.push(sec + ' secondes');
+    return p.join(' ');
+  }
+
+  /* ================= Ouverture de pages ================= */
+  async function openUrl(url, label){
+    const w = window.open(url, '_blank', 'noopener');
+    if(w === null){ // bloqué (iPhone notamment) → bouton
+      await reply(`Voici ${label}, touchez le lien pour l'ouvrir.`,
+        `Voici ${esc(label)} : <a href="${esc(url)}" target="_blank" rel="noopener">ouvrir ↗</a>`);
+    } else await reply(`J'ouvre ${label}.`);
+  }
+
+  /* ================= Commandes ================= */
+  async function handle(raw){
+    const text = raw.trim(); if(!text) return;
+    addMsg('me', esc(text));
+    let n = norm(text).replace(/^(ok |dis |hey |he )?jarvis\s*/,'').trim();
+    if(!n){ await reply(`Oui ${cfg.name} ?`); return; }
+
+    if(/^(stop|arrete|tais toi|silence|chut)\b/.test(n)){ synth && synth.cancel(); setMode(''); addMsg('j','(silence)'); return; }
+    if(/\b(quelle heure|l heure)\b/.test(n) && n.length < 40){
+      const d = new Date(); await reply(`Il est ${d.getHours()} heures ${d.getMinutes() ? d.getMinutes() : ''}.`.replace(' .','.')); return; }
+    if(/\b(quel jour|quelle date|la date|on est quel)\b/.test(n) && n.length < 40){ await reply(`Nous sommes le ${fmtDate.format(new Date())}.`); return; }
+    if(/\b(meteo|temps fait|quel temps|temperature dehors|va t il pleuvoir|il pleut)\b/.test(n) && n.length < 60){ await reply(weatherSentence()); return; }
+    if(/\b(minuteur|chrono|timer|compte a rebours|rappelle moi dans|previens moi dans)\b/.test(n)){
+      const s = parseDuration(n);
+      if(s){ addTimer(s, durationText(s)); await reply(`Minuteur de ${durationText(s)} lancé.`); }
+      else await reply('Pour combien de temps ? Dites par exemple : minuteur dix minutes.');
+      return;
+    }
+    let m;
+    if((m = n.match(/^(?:cherche|recherche|google)\s+(.+)/))){
+      await openUrl('https://www.google.com/search?q=' + encodeURIComponent(m[1]), 'la recherche ' + m[1]); return; }
+    if((m = n.match(/^(?:ouvre|ouvrir|lance|affiche|va sur|montre moi)\s+(?:le |la |les |l |mon |ma |mes )?(.+)/))){
+      const l = findLink(m[1]);
+      if(l){ await openUrl(l.url, l.name); return; }
+      if(!cfg.key){ await reply(`Je ne trouve pas de raccourci « ${m[1]} ». Vous pouvez l'ajouter avec le bouton Modifier.`); return; }
+    }
+    if(/^(merci|merci beaucoup)\b/.test(n) && n.length < 20){ await reply(`À votre service, ${cfg.name}.`); return; }
+    if(/^(bonjour|salut|bonsoir|coucou)\b/.test(n) && n.length < 20){
+      const h = new Date().getHours(); await reply(`${h < 18 ? 'Bonjour' : 'Bonsoir'} ${cfg.name}. Que puis-je faire pour vous ?`); return; }
+
+    // Sinon → intelligence artificielle
+    if(!cfg.key){ await reply("Je n'ai pas compris. Pour que je puisse répondre à tout, ajoutez une clé d'API dans les réglages."); return; }
+    await askAI(text);
+  }
+
+  /* ================= IA (Claude) ================= */
+  const history = [];
+  async function askAI(text){
+    setMode('thinking');
+    history.push({role:'user', content:text});
+    while(history.length > 16) history.shift();
+    if(history[0].role !== 'user') history.shift();
+    const now = new Date();
+    const system = `Tu es J.A.R.V.I.S., l'assistant personnel de ${cfg.name}, avec le ton courtois, posé et légèrement pince-sans-rire du majordome d'Iron Man. ` +
+      `Tu réponds toujours en français, en vouvoyant. Tes réponses sont lues à voix haute : 1 à 4 phrases courtes, sans listes, sans markdown, sans emoji, sauf si on te demande explicitement plus de détails. ` +
+      `Nous sommes le ${fmtDate.format(now)}, il est ${now.getHours()}h${String(now.getMinutes()).padStart(2,'0')}. ` +
+      `${cfg.name} vit près de ${cfg.city.name} (Pyrénées-Orientales). Météo actuelle : ${weather ? weatherSentence() : 'inconnue'}. ` +
+      `Si tu ne connais pas une information récente, dis-le simplement plutôt que d'inventer.`;
+    try{
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body: JSON.stringify({model:cfg.model, max_tokens:500, system, messages:history})
+      });
+      const data = await r.json();
+      if(!r.ok){
+        history.pop();
+        const msg = data?.error?.message || ('erreur ' + r.status);
+        const human = r.status === 401 ? "La clé d'API est refusée. Vérifiez-la dans les réglages."
+          : r.status === 429 ? 'Trop de demandes pour le moment, réessayez dans un instant.'
+          : /credit|balance/i.test(msg) ? "Le crédit du compte API est épuisé. Rechargez-le sur la console Anthropic."
+          : 'Je rencontre un problème technique : ' + msg;
+        setMode(''); await reply(human); return;
+      }
+      const out = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim() || '…';
+      history.push({role:'assistant', content:out});
+      setMode(''); await reply(out);
+    }catch(e){
+      history.pop(); setMode('');
+      await reply("Impossible de joindre le service d'intelligence artificielle. Vérifiez la connexion internet.");
+    }
+  }
+
+  /* ================= Reconnaissance vocale ================= */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, busy = false, wakeOn = false, wakeRec = null;
+  function listenOnce(){
+    if(!SR){ addMsg('j', "La reconnaissance vocale n'est pas disponible dans ce navigateur. Utilisez Chrome sur Mac, Safari sur iPhone, ou tapez votre demande."); return; }
+    if(busy){ try{ rec && rec.stop(); }catch(e){} return; }
+    synth && synth.cancel();
+    stopWake();
+    rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    let final = '';
+    rec.onstart = () => { busy = true; setMode('listening'); };
+    rec.onresult = e => {
+      let interim = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        if(e.results[i].isFinal) final += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      }
+      $('status').textContent = (final + interim) || 'Je vous écoute…';
+    };
+    rec.onerror = e => {
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') addMsg('j', "L'accès au micro est refusé. Autorisez-le dans les réglages du navigateur pour ce site.");
+    };
+    rec.onend = async () => {
+      busy = false; setMode('');
+      if(final.trim()) await handle(final);
+      if($('optWake').checked) startWake();
+    };
+    try{ rec.start(); }catch(e){ busy = false; }
+  }
+  // Mode veille : écoute continue du mot « Jarvis » (Chrome sur ordinateur)
+  function startWake(){
+    if(!SR || busy) return;
+    wakeOn = true; setMode('');
+    wakeRec = new SR(); wakeRec.lang = 'fr-FR'; wakeRec.continuous = true; wakeRec.interimResults = false;
+    wakeRec.onresult = async e => {
+      const t = e.results[e.results.length - 1][0].transcript;
+      const nt = norm(t);
+      const i = nt.search(/\b(jarvis|jarvi|jarvice|djarvis|jarviss)\b/);
+      if(i < 0) return;
+      const rest = nt.slice(i).replace(/^\S+\s*/, '');
+      stopWake();
+      if(rest.length > 2) { await handle(t); if($('optWake').checked) startWake(); }
+      else { await speak('Oui ?'); listenOnce(); }
+    };
+    wakeRec.onend = () => { if(wakeOn && !busy) setTimeout(() => { if(wakeOn && !busy) try{ wakeRec.start(); }catch(e){} }, 300); };
+    wakeRec.onerror = e => { if(e.error === 'not-allowed'){ $('optWake').checked = false; wakeOn = false; setMode(''); } };
+    try{ wakeRec.start(); }catch(e){}
+  }
+  function stopWake(){ wakeOn = false; if(wakeRec){ wakeRec.onend = null; try{ wakeRec.abort(); }catch(e){} wakeRec = null; } }
+  $('optWake').onchange = e => { store.set('wake', e.target.checked); e.target.checked ? startWake() : (stopWake(), setMode('')); };
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)) $('wakeWrap').style.display = 'none'; // non fiable sur iOS
+
+  /* iOS : la synthèse vocale doit être « débloquée » par un premier geste */
+  let unlocked = false;
+  function unlock(){ if(unlocked || !synth) return; unlocked = true; try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }catch(e){} }
+
+  reactor.onclick = () => { unlock(); listenOnce(); };
+  $('sayForm').onsubmit = e => { e.preventDefault(); unlock(); const v = $('sayInput').value; $('sayInput').value = ''; handle(v); };
+  document.addEventListener('keydown', e => { if(e.code === 'Space' && document.activeElement === document.body){ e.preventDefault(); unlock(); listenOnce(); } });
+
+  /* ================= Fenêtre réglages ================= */
+  $('openSettings').onclick = () => {
+    $('sName').value = cfg.name; $('sKey').value = cfg.key; $('sModel').value = cfg.model; $('sCity').value = cfg.city.name; loadVoices();
+    $('settings').showModal();
+  };
+  $('saveSettings').onclick = async e => {
+    e.preventDefault();
+    cfg.name = $('sName').value.trim() || 'Monsieur';
+    cfg.key = $('sKey').value.trim(); cfg.model = $('sModel').value; cfg.voice = $('sVoice').value;
+    const city = $('sCity').value.trim() || 'Saint-Cyprien';
+    if(norm(city) !== norm(cfg.city.name)){
+      try{
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=fr&country=FR`);
+        const g = (await r.json()).results?.[0];
+        if(g) cfg.city = {name:g.name, lat:g.latitude, lon:g.longitude}; else alert('Ville introuvable, météo inchangée.');
+      }catch(err){}
+    }
+    saveCfg(); $('settings').close(); loadWeather(); updateAiHint();
+  };
+  function updateAiHint(){
+    $('aiHint').innerHTML = cfg.key ? '<br><span style="color:var(--ok)">● Conversation libre activée</span> – posez n\'importe quelle question.'
+                                    : '<br><span class="warn">● Conversation libre désactivée</span> – ajoutez une clé dans les réglages.';
+  }
+  updateAiHint();
+
+  /* ================= Démarrage ================= */
+  setMode('');
+  const h = new Date().getHours();
+  addMsg('j', esc(`${h < 6 || h >= 18 ? 'Bonsoir' : 'Bonjour'} ${cfg.name}. Tous les systèmes sont opérationnels.`));
+  if(store.get('wake', false) && !/iPhone|iPad|iPod/.test(navigator.userAgent)){ $('optWake').checked = true; startWake(); }
+})();
+</script>
+</body>
+</html>
