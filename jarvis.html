@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="theme-color" content="#050b14">
+<meta name="robots" content="noindex">
+<title>J.A.R.V.I.S.</title>
+<style>
+  :root{
+    --bg:#050b14; --panel:rgba(12,32,52,.55); --line:rgba(0,212,255,.25);
+    --cyan:#00d4ff; --cyan-soft:#7fe9ff; --ink:#d8f6ff; --muted:#6f9bb0;
+    --warn:#ffb347; --err:#ff6b6b; --ok:#5dffb0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{background:
+    radial-gradient(circle at 50% 30%, rgba(0,212,255,.10), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(0,212,255,.035) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, rgba(0,212,255,.035) 0 1px, transparent 1px 40px), var(--bg);
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .brand{letter-spacing:.42em;font-weight:300;font-size:20px;color:var(--cyan);text-shadow:0 0 12px rgba(0,212,255,.6)}
+  .brand small{display:block;letter-spacing:.18em;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .iconbtn{background:transparent;border:1px solid var(--line);color:var(--cyan-soft);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px}
+  .iconbtn:hover{border-color:var(--cyan)}
+  .grid{display:grid;grid-template-columns:300px 1fr 300px;gap:16px}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px);
+    box-shadow:inset 0 0 30px rgba(0,212,255,.05)}
+  .panel h3{margin:0 0 12px;font-size:11.5px;letter-spacing:.25em;color:var(--muted);font-weight:600;text-transform:uppercase}
+  .clock{font-size:54px;font-weight:200;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px rgba(0,212,255,.55);line-height:1}
+  .clock .sec{font-size:22px;color:var(--cyan)}
+  .date{margin-top:6px;color:var(--cyan-soft);text-transform:capitalize}
+  .wx-now{display:flex;align-items:center;gap:12px;margin-top:4px}
+  .wx-temp{font-size:40px;font-weight:200;color:#fff}
+  .wx-desc{color:var(--cyan-soft);font-size:14px}
+  .wx-sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .wx-days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .wx-day{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:12.5px}
+  .wx-day b{display:block;color:var(--cyan-soft);font-weight:600;text-transform:capitalize}
+  .wx-day .ic{font-size:20px;margin:3px 0}
+  /* Centre : réacteur */
+  .core{display:flex;flex-direction:column;align-items:center}
+  .reactor{position:relative;width:230px;height:230px;margin:6px auto 10px;border:none;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+  .reactor svg{width:100%;height:100%;overflow:visible}
+  .ring{transform-origin:115px 115px}
+  .r1{animation:spin 18s linear infinite}
+  .r2{animation:spin 11s linear infinite reverse}
+  .r3{animation:spin 7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .reactor .glow{filter:drop-shadow(0 0 10px rgba(0,212,255,.9))}
+  .reactor.listening .r1{animation-duration:3s}
+  .reactor.listening .r2{animation-duration:2s}
+  .reactor.listening .r3{animation-duration:1.2s}
+  .reactor.listening .center{fill:#bff6ff}
+  .reactor.speaking .center{animation:pulse .5s ease-in-out infinite alternate}
+  .reactor.thinking .r3{animation-duration:.8s}
+  @keyframes pulse{from{opacity:.55}to{opacity:1}}
+  .status{min-height:22px;color:var(--cyan-soft);font-size:14px;letter-spacing:.06em;text-align:center}
+  .say{display:flex;gap:8px;width:100%;margin-top:12px}
+  .say input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;outline:none}
+  .say input:focus{border-color:var(--cyan)}
+  .say button{background:var(--cyan);color:#022;border:none;border-radius:12px;padding:0 16px;font-weight:700;cursor:pointer;font:inherit}
+  .log{width:100%;margin-top:14px;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  .msg{padding:9px 12px;border-radius:12px;font-size:14.5px;line-height:1.45;max-width:92%;white-space:pre-wrap}
+  .msg.me{align-self:flex-end;background:rgba(0,212,255,.14);border:1px solid var(--line)}
+  .msg.j{align-self:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .msg.j::before{content:"JARVIS";display:block;font-size:10px;letter-spacing:.25em;color:var(--cyan);margin-bottom:3px}
+  .msg a{color:var(--cyan)}
+  .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:13px;color:var(--muted)}
+  .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  /* Liens */
+  .links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .link{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;position:relative;transition:.15s}
+  .link:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,212,255,.25)}
+  .link .ic{font-size:18px;display:block;margin-bottom:3px}
+  .link .del{position:absolute;top:4px;right:6px;color:var(--err);display:none;cursor:pointer;font-size:14px}
+  .editing .link .del{display:block}
+  .filter{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;margin-bottom:10px;outline:none}
+  .filter:focus{border-color:var(--cyan)}
+  .groups{max-height:560px;overflow:auto;padding-right:2px}
+  details.grp{border-top:1px solid var(--line);padding:6px 0}
+  details.grp:first-child{border-top:none}
+  details.grp summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:6px 2px;color:var(--cyan-soft);font-size:13.5px;font-weight:600}
+  details.grp summary::-webkit-details-marker{display:none}
+  details.grp summary::after{content:'▸';color:var(--muted);transition:.15s}
+  details.grp[open] summary::after{transform:rotate(90deg)}
+  details.grp summary .n{color:var(--muted);font-weight:400;margin-left:6px;font-size:12px}
+  details.grp .links{margin:6px 0 4px}
+  .addrow{display:none;gap:6px;flex-direction:column;margin-top:10px}
+  .editing .addrow{display:flex}
+  .addrow input, .settings input, .settings select, .settings textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
+  .small{font-size:12px;color:var(--muted);line-height:1.45}
+  .small a{color:var(--cyan-soft)}
+  .hint{margin-top:12px}
+  .hint code{color:var(--cyan-soft);font-family:inherit}
+  .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 8px;font:inherit;font-size:12.5px;cursor:pointer}
+  .tabs button.on{color:#022;background:var(--cyan);border-color:var(--cyan);font-weight:600}
+  .tabs .n{margin-left:4px;opacity:.75;font-size:11px}
+  .booklist{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto}
+  .bitem{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:6px 9px;font-size:13.5px}
+  .bitem.past{opacity:.45}
+  .bitem a{color:var(--cyan-soft)}
+  .bitem button{background:none;border:none;color:var(--err);cursor:pointer;font-size:13px;flex:none}
+  .bookform{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .bookform input{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;color-scheme:dark}
+  .copy{margin-top:6px;background:transparent;border:1px solid var(--line);color:var(--cyan-soft);border-radius:8px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  details.ex summary{cursor:pointer;color:var(--cyan-soft);font-weight:600;margin:8px 0 4px}
+  /* Réglages */
+  dialog{max-height:90vh;overflow:auto;background:#081626;color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:520px;width:calc(100% - 24px);padding:20px}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  .settings{display:flex;flex-direction:column;gap:10px}
+  .settings label{font-size:13px;color:var(--cyan-soft)}
+  .row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .btn{background:var(--cyan);color:#022;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;font:inherit}
+  .btn.ghost{background:transparent;color:var(--cyan-soft);border:1px solid var(--line)}
+  .warn{color:var(--warn)}
+  .timers{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .timer{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+  .timer b{font-variant-numeric:tabular-nums;color:#fff;font-size:18px;font-weight:300}
+  .timer button{background:none;border:none;color:var(--err);cursor:pointer;font-size:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">J.A.R.V.I.S.<small>ASSISTANT PERSONNEL</small></div>
+    <div style="display:flex;gap:8px"><button class="iconbtn" id="briefBtn">▶ Briefing</button><button class="iconbtn" id="openSettings">⚙︎ Réglages</button></div>
+  </header>
+
+  <div class="grid">
+    <!-- Gauche : heure + météo -->
+    <section>
+      <div class="panel">
+        <h3>Heure locale</h3>
+        <div class="clock" id="clock">--:--<span class="sec"></span></div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Météo · <span id="wxCity">Saint-Cyprien</span></h3>
+        <div id="wx"><div class="small">Chargement…</div></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Carnet</h3>
+        <div class="tabs" id="bookTabs"></div>
+        <div class="booklist" id="bookList"></div>
+        <form class="bookform" id="bookForm" autocomplete="off"></form>
+        <div class="small" id="syncNote" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <!-- Centre : réacteur + conversation -->
+    <section class="panel core">
+      <button class="reactor" id="reactor" aria-label="Parler à Jarvis">
+        <svg viewBox="0 0 230 230">
+          <defs>
+            <radialGradient id="g" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#e9fdff"/><stop offset=".45" stop-color="#00d4ff"/><stop offset="1" stop-color="#003a52"/>
+            </radialGradient>
+          </defs>
+          <g class="glow">
+            <circle cx="115" cy="115" r="108" fill="none" stroke="rgba(0,212,255,.25)" stroke-width="1"/>
+            <g class="ring r1"><circle cx="115" cy="115" r="100" fill="none" stroke="#00d4ff" stroke-width="2" stroke-dasharray="40 14 6 14"/></g>
+            <g class="ring r2"><circle cx="115" cy="115" r="82" fill="none" stroke="#7fe9ff" stroke-width="5" stroke-dasharray="3 9" opacity=".8"/></g>
+            <g class="ring r3"><circle cx="115" cy="115" r="64" fill="none" stroke="#00d4ff" stroke-width="2.5" stroke-dasharray="70 30"/></g>
+            <circle cx="115" cy="115" r="46" fill="none" stroke="rgba(0,212,255,.6)" stroke-width="1.5"/>
+            <circle class="center" cx="115" cy="115" r="34" fill="url(#g)"/>
+          </g>
+        </svg>
+      </button>
+      <div class="status" id="status">Touchez le réacteur pour parler</div>
+      <div class="opts">
+        <label><input type="checkbox" id="optVoice" checked> Réponse vocale</label>
+        <label id="wakeWrap"><input type="checkbox" id="optWake"> Écoute « Jarvis » en continu</label>
+      </div>
+      <form class="say" id="sayForm" autocomplete="off">
+        <input id="sayInput" placeholder="Ou tapez votre demande…" enterkeyhint="send">
+        <button type="submit">➤</button>
+      </form>
+      <div class="log" id="log"></div>
+    </section>
+
+    <!-- Droite : liens + minuteurs -->
+    <section>
+      <div class="panel" id="linksPanel">
+        <h3 style="display:flex;justify-content:space-between;align-items:center">Raccourcis
+          <button class="iconbtn" id="editLinks" style="padding:3px 9px;font-size:12px">Modifier</button></h3>
+        <input class="filter" id="linkFilter" placeholder="🔍 Filtrer (ex. match postal, 34, SIUS…)">
+        <div class="groups" id="groups"></div>
+        <div class="addrow">
+          <div class="small">Ajouter un raccourci personnel (rangé dans « Mes ajouts ») :</div>
+          <input id="newName" placeholder="Nom (ex. Résultats)">
+          <input id="newUrl" placeholder="Adresse https://…">
+          <input id="newIcon" placeholder="Emoji (facultatif)" maxlength="4">
+          <button class="btn" id="addLink">Ajouter</button>
+        </div>
+        <div class="small hint">Dites : <code>ouvre</code> + le nom d'un raccourci.</div>
+        <div class="timers" id="timers"></div>
+      </div>
+      <div class="panel small" style="margin-top:16px">
+        <h3>Ce que vous pouvez dire</h3>
+        <details class="ex" open><summary>Au quotidien</summary>
+          « Bonjour » (briefing du jour) · « Quel temps fait-il ? »<br>
+          « Note : appeler le club de Thuir » · « Lis mes notes »<br>
+          « Ajoute du pain et du lait à la liste » · « Lis la liste »<br>
+          « Rappelle-moi à 15 h d'appeler Pierre » · « Rappelle-moi dans 20 minutes de sortir le chien »<br>
+          « Emmène-moi à Vendargues » · « Appelle David » · « Message à David : j'arrive »</details>
+        <details class="ex"><summary>Tir sportif</summary>
+          « Prochaine compétition » · « Agenda »<br>
+          « Lance un match de 75 minutes » · « Préparation 15 minutes »<br>
+          « Ouvre classement match postal » · « Ouvre palmarès en direct »</details>
+        <details class="ex"><summary>Soirées et événements</summary>
+          « Annonce : le buffet est ouvert » · « Répète l'annonce »<br>
+          « Compte à rebours jusqu'à minuit » · « Compte à rebours nouvel an »<br>
+          « Lance la playlist années 80 »</details>
+        <details class="ex"><summary>Avec l'IA</summary>
+          « Traduis en espagnol : bienvenue au championnat »<br>
+          « Écris un message pour féliciter un tireur médaillé »<br>
+          Et n'importe quelle question.</details>
+        <div style="margin-top:8px">Minuteur : « minuteur 10 minutes » · « Stop » pour faire taire Jarvis.</div>
+        <span id="aiHint"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Réglages -->
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <h3 style="margin:0 0 4px;color:var(--cyan);letter-spacing:.15em;font-size:14px">RÉGLAGES</h3>
+    <label for="sName">Comment Jarvis doit-il vous appeler ?</label>
+    <input id="sName" placeholder="ex. Gérard, Monsieur…">
+    <label for="sVoice">Voix</label>
+    <select id="sVoice"></select>
+    <label for="sKey">Clé d'API Anthropic (pour la conversation intelligente)</label>
+    <input id="sKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+    <div class="small">Facultatif. Sans clé, Jarvis comprend seulement les commandes simples.
+      La clé reste <b>uniquement dans ce navigateur</b>, sur cet appareil : elle n'est jamais envoyée sur GitHub.
+      Elle se crée sur platform.claude.com (compte séparé de l'abonnement Claude, payé à l'usage : quelques centimes par jour d'utilisation normale).
+      <span class="warn">Fixez une limite de dépense dans la console.</span></div>
+    <label for="sModel">Modèle</label>
+    <select id="sModel">
+      <option value="claude-haiku-5-5">Rapide et économique (Haiku 5.5)</option>
+      <option value="claude-sonnet-5-5">Plus intelligent (Sonnet 5.5)</option>
+    </select>
+    <label for="sCity">Ville pour la météo</label>
+    <input id="sCity" placeholder="Saint-Cyprien">
+    <label for="sFb" style="margin-top:6px">Synchronisation Mac ↔ iPhone (Firebase, facultatif)</label>
+    <textarea id="sFb" rows="3" placeholder="Collez ici le bloc « const firebaseConfig = { … } » (une seule fois par appareil)"></textarea>
+    <input id="sFbEmail" type="email" placeholder="E-mail créé dans Firebase" autocomplete="username">
+    <input id="sFbPass" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <div style="display:flex;gap:8px"><button type="button" class="btn" id="fbConnect">Connecter</button><button type="button" class="btn ghost" id="fbLogout">Déconnecter</button></div>
+    <div class="small" id="fbStatus"></div>
+    <div class="row">
+      <button class="btn ghost" value="cancel" formnovalidate>Annuler</button>
+      <button class="btn" id="saveSettings" value="ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem('jarvis.' + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem('jarvis.' + k, JSON.stringify(v)); }catch(e){} }
+  };
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+  /* ================= Réglages ================= */
+  const cfg = Object.assign({ name:'Gérard', voice:'', key:'', model:'claude-haiku-5-5',
+    city:{name:'Saint-Cyprien', lat:42.618, lon:3.006} }, store.get('cfg', {}));
+  const saveCfg = () => store.set('cfg', cfg);
+
+  /* ================= Horloge ================= */
+  const fmtDate = new Intl.DateTimeFormat('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  function tick(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    $('clock').innerHTML = `${p(d.getHours())}:${p(d.getMinutes())}<span class="sec">:${p(d.getSeconds())}</span>`;
+    $('date').textContent = fmtDate.format(d);
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ================= Météo (Open-Meteo, gratuit) ================= */
+  const WMO = {0:['Ciel dégagé','☀️'],1:['Plutôt dégagé','🌤️'],2:['Partiellement nuageux','⛅'],3:['Couvert','☁️'],
+    45:['Brouillard','🌫️'],48:['Brouillard givrant','🌫️'],51:['Bruine légère','🌦️'],53:['Bruine','🌦️'],55:['Bruine forte','🌦️'],
+    56:['Bruine verglaçante','🌧️'],57:['Bruine verglaçante','🌧️'],61:['Pluie faible','🌧️'],63:['Pluie','🌧️'],65:['Forte pluie','🌧️'],
+    66:['Pluie verglaçante','🌧️'],67:['Pluie verglaçante','🌧️'],71:['Neige faible','🌨️'],73:['Neige','🌨️'],75:['Forte neige','❄️'],77:['Grains de neige','🌨️'],
+    80:['Averses','🌦️'],81:['Averses','🌧️'],82:['Fortes averses','⛈️'],85:['Averses de neige','🌨️'],86:['Averses de neige','❄️'],
+    95:['Orage','⛈️'],96:['Orage avec grêle','⛈️'],99:['Orage avec grêle','⛈️']};
+  const wmo = c => WMO[c] || ['—','🌡️'];
+  let weather = null;
+  async function loadWeather(){
+    $('wxCity').textContent = cfg.city.name;
+    try{
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${cfg.city.lat}&longitude=${cfg.city.lon}` +
+        `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=4`;
+      const r = await fetch(u); if(!r.ok) throw new Error(r.status);
+      weather = await r.json();
+      const c = weather.current, [desc, ic] = wmo(c.weather_code), dl = weather.daily;
+      const dayName = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short'});
+      $('wx').innerHTML = `<div class="wx-now"><span style="font-size:38px">${ic}</span>
+          <div><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${desc}</div></div></div>
+        <div class="wx-sub">Ressenti ${Math.round(c.apparent_temperature)}° · vent ${Math.round(c.wind_speed_10m)} km/h ·
+          aujourd'hui ${Math.round(dl.temperature_2m_min[0])}° / ${Math.round(dl.temperature_2m_max[0])}°</div>
+        <div class="wx-days">${[1,2,3].map(i => `<div class="wx-day"><b>${dayName(dl.time[i])}</b>
+          <div class="ic">${wmo(dl.weather_code[i])[1]}</div>${Math.round(dl.temperature_2m_min[i])}° / ${Math.round(dl.temperature_2m_max[i])}°
+          <div class="small">pluie ${dl.precipitation_probability_max[i] ?? 0} %</div></div>`).join('')}</div>`;
+    }catch(e){ $('wx').innerHTML = '<div class="small">Météo indisponible pour le moment.</div>'; }
+  }
+  function weatherSentence(){
+    if(!weather) return "Je n'ai pas encore les données météo.";
+    const c = weather.current, dl = weather.daily;
+    return `À ${cfg.city.name}, ${wmo(c.weather_code)[0].toLowerCase()}, ${Math.round(c.temperature_2m)} degrés, ` +
+      `ressenti ${Math.round(c.apparent_temperature)}. Aujourd'hui entre ${Math.round(dl.temperature_2m_min[0])} et ${Math.round(dl.temperature_2m_max[0])} degrés. ` +
+      `Demain : ${wmo(dl.weather_code[1])[0].toLowerCase()}, maximum ${Math.round(dl.temperature_2m_max[1])} degrés, ${dl.precipitation_probability_max[1] ?? 0} % de risque de pluie.`;
+  }
+  const wxReady = loadWeather(); setInterval(loadWeather, 30*60*1000);
+
+  /* ================= Raccourcis ================= */
+  const GH = 'https://liguelrtir-lr.github.io/';
+  const GROUPS = [
+    {title:'Ligue LR – Missions', icon:'📋', base:GH+'webjuws66.github.io/', items:[
+      ['Formulaires missions Ligue','index.html','📋'], ['Mission bénévoles','mission-benevoles.html','🤝'],
+      ['Mission arbitres','mission-arbitres.html','⚖️'], ['Mission arbitres repas','mission-arbitres-repas.html','🍽️'],
+      ['Mission comité','Mission-comite.html','🏛️'], ['Encadrement jeunes','mission-encadrement-jeunes.html','🎯'],
+      ['Formation','formation.html','🎓'], ['Mission divers','divers.html','📎'],
+      ['Journée des champions','invitation_journee_champions.html','🏆']]},
+    {title:'Compétitions & résultats', icon:'🎯', base:GH+'resultats-tir/', items:[
+      ['Palmarès en direct','affichage_multicomp.html','📺'], ['Admin résultats','index_admin.html','🛠️'],
+      ['Inscription compétition','inscription_multicomp.html','📝'], ['Saisie des résultats','saisie_multicomp.html','⌨️'],
+      ['Liste des inscrits','liste_inscrits.html','👥'], ['Contacts des inscrits','contacts.html','✉️'],
+      ['Impression feuilles de séries','impression_series.html','🖨️'], ['Export SIUS séries','export_sius.html','📤'],
+      ['Export Meyton séries','export_meyton.html','📤'], ['Export Sport Quantum séries','export_sq.html','📤']]},
+    {title:'12 h par équipes', icon:'⏱️', base:GH+'resultats-tir/', items:[
+      ['12 h par équipes – Inscription','e12_inscription.html','📝'], ['12 h par équipes – Saisie','e12_saisie.html','⌨️'],
+      ['12 h par équipes – Classement','e12_classement.html','🏅'], ['12 h par équipes – Export Sport Quantum','e12_export_sq.html','📤']]},
+    {title:'Match Postal', icon:'📮', base:GH+'resultats-tir/', items:[
+      ['Match postal – Inscription','mp_inscription.html','📝'], ['Match postal – Confirmation de présence','mp_confirmation.html','✅'],
+      ['Match postal – Envoi des scores','mp_saisie.html','⌨️'], ['Match postal – Classement','mp_classement.html','🏅'],
+      ['Match postal – Administration','mp_admin.html','🛠️']]},
+    {title:'Les Petits Canons', icon:'🧒', base:GH+'resultats-tir/', items:[
+      ['Petits canons – Espace club','pc_club.html','🏠'], ['Petits canons – Classements','pc_classement.html','🏅'],
+      ['Petits canons – Administration','pc_admin.html','🛠️']]},
+    {title:'Outils SIUS / ISIS WEB', icon:'🧰', base:GH+'outils-competitions/', items:[
+      ['Outils compétition','index.html','🧰'], ['Convertisseur FFTir vers SIUS','convertisseur-fftir-sius.html','🔁'],
+      ['SIUS vers ISIS WEB','sius-isisweb.html','🔁']]},
+    {title:'Comité 66', icon:'🌞', base:GH, items:[
+      ['Site du comité 66','cdtir66/','🌐'], ['Administration site comité 66','cdtir66/admin/','🛠️'],
+      ['Portail formulaires comité 66','comit-_tir_66/index.html','📋'], ['Comité 66 – Mission arbitre','comit-_tir_66/arbitre.html','⚖️'],
+      ['Comité 66 – Demande de club','comit-_tir_66/club.html','🏠'], ['Comité 66 – Mission comité','comit-_tir_66/comite.html','🏛️'],
+      ['Comité 66 – Mission divers','comit-_tir_66/divers.html','📎']]},
+    {title:'Comité 34', icon:'🏙️', base:GH+'COMITE_34/', items:[
+      ['Portail formulaires comité 34','index.html','📋'], ['Comité 34 – Mission arbitre','arbitre.html','⚖️'],
+      ['Comité 34 – Demande de club','club.html','🏠'], ['Comité 34 – Mission comité','comite.html','🏛️'],
+      ['Comité 34 – Mission divers','divers.html','📎'], ['Comité 34 – Réglage des tarifs','reglages.html','⚙️']]},
+    {title:'Réseaux & outils', icon:'🌐', base:'', items:[
+      ['GitHub','https://github.com/liguelrtir-lr','🐙'], ['Gmail','https://mail.google.com','✉️'],
+      ['Instagram Ligue','https://www.instagram.com/ligue_de_tir_lr/','📸'], ['Instagram CDOS','https://www.instagram.com/cdos66_officiel/','📸'],
+      ['Claude','https://claude.ai','✳️']]}
+  ];
+  let custom = store.get('custom', []);
+  function allLinks(){
+    const out = [];
+    GROUPS.forEach(g => g.items.forEach(([name, url, icon]) => out.push({name, url: g.base + url, icon, group: g.title})));
+    custom.forEach(l => out.push(Object.assign({group:'Mes ajouts'}, l)));
+    return out;
+  }
+  const linkHtml = (l, del) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="ic">${esc(l.icon || '🔗')}</span>${esc(l.name)}${del !== undefined ? `<span class="del" data-i="${del}" title="Supprimer">✕</span>` : ''}</a>`;
+  function renderLinks(){
+    const f = norm($('linkFilter').value);
+    const toks = f ? f.split(' ') : [];
+    const match = (l, g) => !toks.length || toks.every(t => norm(l.name + ' ' + g).includes(t));
+    const openSet = store.get('open', ['Ligue LR – Missions']);
+    const blocks = GROUPS.map(g => {
+      const items = g.items.map(([name, url, icon]) => ({name, url: g.base + url, icon})).filter(l => match(l, g.title));
+      if(!items.length) return '';
+      return `<details class="grp" data-g="${esc(g.title)}" ${toks.length || openSet.includes(g.title) ? 'open' : ''}>
+        <summary><span>${g.icon} ${esc(g.title)}<span class="n">${items.length}</span></span></summary>
+        <div class="links">${items.map(l => linkHtml(l)).join('')}</div></details>`;
+    });
+    const cust = custom.map((l, i) => ({l, i})).filter(x => match(x.l, 'Mes ajouts'));
+    if(cust.length || $('linksPanel').classList.contains('editing'))
+      blocks.push(`<details class="grp" data-g="Mes ajouts" open><summary><span>⭐ Mes ajouts<span class="n">${cust.length}</span></span></summary>
+        <div class="links">${cust.map(x => linkHtml(x.l, x.i)).join('') || '<span class="small">Aucun pour le moment.</span>'}</div></details>`);
+    $('groups').innerHTML = blocks.join('') || '<div class="small">Aucun raccourci ne correspond.</div>';
+    $('groups').querySelectorAll('.del').forEach(el => el.onclick = e => {
+      e.preventDefault(); e.stopPropagation(); custom.splice(+el.dataset.i, 1); store.set('custom', custom); syncPush('custom', custom); renderLinks(); });
+    if(!toks.length) $('groups').querySelectorAll('details.grp').forEach(d => d.ontoggle = () => {
+      const s = new Set(store.get('open', ['Ligue LR – Missions']));
+      d.open ? s.add(d.dataset.g) : s.delete(d.dataset.g); store.set('open', [...s]); });
+  }
+  $('linkFilter').oninput = renderLinks;
+  $('editLinks').onclick = () => {
+    const p = $('linksPanel'); p.classList.toggle('editing');
+    $('editLinks').textContent = p.classList.contains('editing') ? 'Terminé' : 'Modifier';
+    renderLinks();
+  };
+  $('addLink').onclick = () => {
+    const name = $('newName').value.trim(); let url = $('newUrl').value.trim();
+    if(!name || !url) return;
+    if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    custom.push({name, url, icon:$('newIcon').value.trim()}); store.set('custom', custom); syncPush('custom', custom); renderLinks();
+    $('newName').value = $('newUrl').value = $('newIcon').value = '';
+  };
+  renderLinks();
+  const STOP = new Set(['le','la','les','de','du','des','d','l','et','pour','un','une','au','aux','sur','page','site','moi']);
+  function findLink(q){
+    const n = norm(q).replace(/\bdouze\b/g,'12').replace(/\b12 heures?\b/g,'12 h').replace(/\bsoixante six\b/g,'66').replace(/\btrente quatre\b/g,'34');
+    const toks = n.split(' ').filter(t => t && !STOP.has(t));
+    if(!toks.length) return null;
+    let best = null, bestScore = 0;
+    for(const l of allLinks()){
+      const ln = norm(l.name), hay = ln + ' ' + norm(l.group);
+      if(ln === toks.join(' ')) return l;
+      const words = hay.split(' ');
+      const hits = toks.filter(t => words.some(w => w === t || (t.length > 3 && (w.startsWith(t) || t.startsWith(w) && w.length > 3)))).length;
+      if(!hits) continue;
+      const nameWords = ln.split(' ').filter(w => !STOP.has(w)).length;
+      const score = hits * 10 + (ln.includes(toks.join(' ')) ? 5 : 0) - Math.max(0, nameWords - hits);
+      if(score > bestScore){ bestScore = score; best = l; }
+    }
+    return bestScore >= 10 ? best : null;
+  }
+
+  /* ================= Voix (synthèse) ================= */
+  const synth = window.speechSynthesis;
+  let voices = [], allVoices = [], lastSpoken = '';
+  function loadVoices(){
+    if(!synth) return;
+    allVoices = synth.getVoices();
+    voices = allVoices.filter(v => /^fr/i.test(v.lang));
+    const sel = $('sVoice');
+    sel.innerHTML = voices.length ? voices.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${v.lang})</option>`).join('')
+                                  : '<option value="">Voix française par défaut</option>';
+    if(!cfg.voice){ const pref = voices.find(v => /thomas|daniel|nicolas|henri|paul/i.test(v.name)) || voices[0]; if(pref) cfg.voice = pref.name; }
+    sel.value = cfg.voice;
+  }
+  if(synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
+  function speak(text, opts = {}){
+    return new Promise(res => {
+      if(!synth || (!opts.force && !$('optVoice').checked) || !text){ res(); return; }
+      synth.cancel();
+      if(!opts.noRepeat) lastSpoken = text;
+      const u = new SpeechSynthesisUtterance(String(text).replace(/[*#_`>]/g,'').replace(/https?:\/\/\S+/g,'le lien'));
+      u.lang = opts.lang || 'fr-FR'; u.rate = opts.rate || 1.03; u.pitch = .95;
+      let v;
+      if(opts.lang && !/^fr/i.test(opts.lang)) v = allVoices.find(x => x.lang.replace('_','-').toLowerCase() === opts.lang.toLowerCase())
+                                              || allVoices.find(x => x.lang.toLowerCase().startsWith(opts.lang.slice(0,2).toLowerCase()));
+      else v = voices.find(x => x.name === cfg.voice);
+      if(v) u.voice = v;
+      u.onstart = () => setMode('speaking');
+      u.onend = u.onerror = () => { setMode(''); res(); };
+      synth.speak(u);
+    });
+  }
+
+  /* ================= Affichage ================= */
+  const reactor = $('reactor');
+  function setMode(m){ reactor.className = 'reactor' + (m ? ' ' + m : '');
+    $('status').textContent = {listening:'Je vous écoute…', thinking:'Analyse en cours…', speaking:'', '':wakeOn ? 'En veille – dites « Jarvis »' : 'Touchez le réacteur pour parler'}[m] ?? ''; }
+  const copyTexts = {};
+  function addMsg(who, html, copyText){
+    const d = document.createElement('div'); d.className = 'msg ' + who; d.innerHTML = html;
+    if(copyText){ const id = 'c' + Math.random().toString(36).slice(2); copyTexts[id] = copyText;
+      d.insertAdjacentHTML('beforeend', `<br><button class="copy" data-c="${id}">📋 Copier</button>`); }
+    $('log').prepend(d); return d;
+  }
+  $('log').addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if(!b) return;
+    try{ await navigator.clipboard.writeText(copyTexts[b.dataset.c]); b.textContent = '✓ Copié'; }
+    catch(err){ b.textContent = 'Copie impossible'; }
+  });
+  async function reply(text, html, copyText){ addMsg('j', html || esc(text), copyText); await speak(text); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  /* ================= Sons ================= */
+  function tones(list){
+    try{ const a = new (window.AudioContext || window.webkitAudioContext)();
+      list.forEach(([f, t, d, vol]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(a.destination);
+        g.gain.setValueAtTime(vol || .25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + d);
+        o.start(a.currentTime + t); o.stop(a.currentTime + t + d); });
+    }catch(e){}
+  }
+  const beep = (n = 3) => tones(Array.from({length:n}, (_, i) => [880, i*.35, .3]));
+  const chime = () => tones([[784, 0, .9, .3], [622, .55, 1.2, .3]]);
+  const fanfare = () => tones([[523,0,.25],[659,.25,.25],[784,.5,.25],[1047,.75,.8,.3]]);
+
+  /* ================= Carnet (notes, courses, rappels, agenda, contacts, playlists) ================= */
+  const L = k => store.get(k, []);
+  const pad2 = n => String(n).padStart(2,'0');
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+  const hhmm = d => `${d.getHours()}h${pad2(d.getMinutes())}`;
+  const sayTime = d => (!d.getMinutes() && (d.getHours() === 0 || d.getHours() === 12)) ? (d.getHours() ? 'midi' : 'minuit') : `${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}`;
+  function fmtWhen(ts){
+    const d = new Date(ts), t = new Date(); t.setHours(0,0,0,0);
+    const diff = Math.round((new Date(d).setHours(0,0,0,0) - t) / 864e5);
+    const day = diff === 0 ? "aujourd'hui" : diff === 1 ? 'demain' : d.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
+    return `${day} ${hhmm(d)}`;
+  }
+  const fmtDay = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  const sayDay = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  const BOOK = {
+    notes:    {label:'📝 Notes', fields:[{k:'t', ph:'Nouvelle note'}], show:x => esc(x.t)},
+    courses:  {label:'🛒 Courses', fields:[{k:'t', ph:'Article'}], show:x => esc(x.t)},
+    rappels:  {label:'⏰ Rappels', fields:[{k:'at', type:'datetime-local'}, {k:'text', ph:'À quoi penser ?'}],
+               make:v => ({at:new Date(v.at).getTime(), text:v.text}), show:x => `<b>${fmtWhen(x.at)}</b> ${esc(x.text)}`, sort:(a,b) => a.at - b.at},
+    agenda:   {label:'📅 Agenda tir', fields:[{k:'date', type:'date'}, {k:'name', ph:'Compétition'}, {k:'lieu', ph:'Lieu (facultatif)', opt:true}],
+               show:x => `<b>${fmtDay(x.date)}</b> ${esc(x.name)}${x.lieu ? ' – ' + esc(x.lieu) : ''}`, sort:(a,b) => a.date.localeCompare(b.date),
+               past:x => x.date < todayStr()},
+    contacts: {label:'👤 Contacts', fields:[{k:'name', ph:'Nom (ex. David)'}, {k:'tel', ph:'Téléphone', type:'tel'}],
+               show:x => `${esc(x.name)} <span class="small">${esc(x.tel)}</span>`, sort:(a,b) => a.name.localeCompare(b.name)},
+    playlists:{label:'🎵 Playlists', fields:[{k:'name', ph:'Nom (ex. années 80)'}, {k:'url', ph:'Lien Spotify, YouTube, Deezer…'}],
+               show:x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`}
+  };
+  let bookTab = store.get('bookTab', 'notes');
+  function saveList(k, arr){ const b = BOOK[k]; if(b.sort) arr.sort(b.sort); store.set(k, arr); renderBook(); syncPush(k, arr); }
+  function renderBook(){
+    $('bookTabs').innerHTML = Object.entries(BOOK).map(([k, b]) =>
+      `<button type="button" class="${k === bookTab ? 'on' : ''}" data-k="${k}">${b.label}<span class="n">${L(k).length || ''}</span></button>`).join('');
+    $('bookTabs').querySelectorAll('button').forEach(btn => btn.onclick = () => { bookTab = btn.dataset.k; store.set('bookTab', bookTab); renderBook(); });
+    const b = BOOK[bookTab], items = L(bookTab);
+    $('bookList').innerHTML = items.length ? items.map((x, i) => `<div class="bitem${b.past && b.past(x) ? ' past' : ''}"><span>${b.show(x)}</span><button data-i="${i}" title="Supprimer">✕</button></div>`).join('')
+                                           : '<div class="small">Vide pour le moment.</div>';
+    $('bookList').querySelectorAll('button').forEach(btn => btn.onclick = () => { const a = L(bookTab); a.splice(+btn.dataset.i, 1); saveList(bookTab, a); });
+    $('bookForm').innerHTML = b.fields.map(f => `<input name="${f.k}" type="${f.type || 'text'}" placeholder="${esc(f.ph || '')}" ${f.opt ? '' : 'required'}>`).join('') +
+      '<button class="btn" type="submit">Ajouter</button>';
+  }
+  $('bookForm').onsubmit = e => {
+    e.preventDefault();
+    const b = BOOK[bookTab], v = {};
+    b.fields.forEach(f => v[f.k] = e.target.elements[f.k].value.trim());
+    if(b.fields.some(f => !f.opt && !v[f.k])) return;
+    const a = L(bookTab); a.push(b.make ? b.make(v) : v); saveList(bookTab, a);
+  };
+  renderBook();
+  function nextCompetitions(n = 3){ return L('agenda').filter(x => x.date >= todayStr()).slice(0, n); }
+  function compSentence(x){
+    const days = Math.round((new Date(x.date + 'T12:00') - new Date(todayStr() + 'T12:00')) / 864e5);
+    return `${x.name}, ${days === 0 ? "aujourd'hui" : days === 1 ? 'demain' : 'le ' + sayDay(x.date) + ', dans ' + days + ' jours'}${x.lieu ? ', à ' + x.lieu : ''}`;
+  }
+  function findContact(n){
+    let best = null;
+    for(const c of L('contacts')){ const cn = norm(c.name); if(cn && (n.includes(cn) || n.split(' ').includes(cn.split(' ')[0])) && (!best || cn.length > norm(best.name).length)) best = c; }
+    return best;
+  }
+
+  /* ================= Synchronisation Firebase (Mac ↔ iPhone) ================= */
+  const SYNC_KEYS = ['notes','courses','rappels','agenda','contacts','playlists','custom'];
+  const FBV = '10.12.2';
+  let fbUser = null, fbReady = false, fbListeners = [], fbError = '';
+  function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.head.appendChild(s); }); }
+  function parseFbConfig(text){
+    let c = null;
+    try{ c = JSON.parse(text); }catch(e){
+      c = {}; const re = /(\w+)\s*:\s*["']([^"']+)["']/g; let m;
+      while((m = re.exec(text))) c[m[1]] = m[2];
+    }
+    if(!c || !c.apiKey || !c.projectId) return null;
+    if(!c.authDomain) c.authDomain = c.projectId + '.firebaseapp.com';
+    if(!c.databaseURL) c.databaseURL = `https://${c.projectId}-default-rtdb.europe-west1.firebasedatabase.app`;
+    return c;
+  }
+  async function fbInit(){
+    if(window.firebase && firebase.apps && firebase.apps.length) return true;
+    const c = store.get('fbcfg', null); if(!c) return false;
+    try{
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth-compat.js`);
+      await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database-compat.js`);
+      firebase.initializeApp(c);
+      firebase.auth().onAuthStateChanged(u => { fbUser = u; if(u) startSync(); else stopSync(); });
+      return true;
+    }catch(e){ fbError = 'Impossible de charger Firebase (connexion internet ?).'; updateSyncStatus(); return false; }
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function applyRemote(k, arr){
+    if(same(arr, store.get(k, []))) return;
+    store.set(k, arr);
+    if(k === 'custom'){ custom = arr; renderLinks(); } else renderBook();
+  }
+  async function startSync(){
+    stopSync(); fbError = '';
+    const base = firebase.database().ref('jarvis/' + fbUser.uid);
+    try{
+      const remote = (await base.once('value')).val() || {};
+      const merged = store.get('fbmerged', '') === fbUser.uid;
+      for(const k of SYNC_KEYS){
+        const local = store.get(k, []);
+        let rem = null; try{ rem = remote[k] != null ? JSON.parse(remote[k]) : null; }catch(e){}
+        if(rem === null){ if(local.length) await base.child(k).set(JSON.stringify(local)); continue; }
+        if(!merged && local.length){ // première connexion de cet appareil : on fusionne sans rien perdre
+          const all = rem.slice(); local.forEach(x => { if(!all.some(y => same(x, y))) all.push(x); });
+          if(BOOK[k] && BOOK[k].sort) all.sort(BOOK[k].sort);
+          if(!same(all, rem)) await base.child(k).set(JSON.stringify(all));
+          applyRemote(k, all);
+        } else applyRemote(k, rem);
+      }
+      store.set('fbmerged', fbUser.uid);
+      for(const k of SYNC_KEYS){
+        const ref = base.child(k);
+        const cb = s => { const v = s.val(); if(v == null) return; try{ applyRemote(k, JSON.parse(v)); }catch(e){} };
+        ref.on('value', cb, err => { fbError = 'Accès refusé à la base : vérifiez les règles Firebase.'; updateSyncStatus(); });
+        fbListeners.push([ref, cb]);
+      }
+      fbReady = true;
+    }catch(e){
+      fbError = /permission/i.test(e.message) ? 'Accès refusé à la base : vérifiez les règles Firebase.'
+              : 'Base introuvable : vérifiez que la Realtime Database est créée (région Belgique).';
+    }
+    updateSyncStatus();
+  }
+  function stopSync(){ fbListeners.forEach(([r, cb]) => r.off('value', cb)); fbListeners = []; fbReady = false; updateSyncStatus(); }
+  function syncPush(k, arr){
+    if(fbReady && fbUser) firebase.database().ref(`jarvis/${fbUser.uid}/${k}`).set(JSON.stringify(arr))
+      .catch(() => { fbError = "Échec de l'envoi vers Firebase."; updateSyncStatus(); });
+  }
+  function updateSyncStatus(){
+    const on = fbReady && fbUser;
+    $('syncNote').innerHTML = on ? '🔄 Synchronisé entre vos appareils.'
+      : 'Enregistré sur cet appareil uniquement. <a href="#" id="syncLink">Activer la synchronisation</a>';
+    const l = $('syncLink'); if(l) l.onclick = e => { e.preventDefault(); $('openSettings').click(); };
+    $('fbStatus').innerHTML = fbError ? `<span class="warn">${esc(fbError)}</span>`
+      : on ? `<span style="color:var(--ok)">● Connecté (${esc(fbUser.email || '')}) – synchronisation active</span>`
+      : store.get('fbcfg', null) ? 'Configuration enregistrée – connectez-vous.' : 'Non configurée.';
+    $('fbLogout').style.display = on ? '' : 'none';
+  }
+  $('fbConnect').onclick = async () => {
+    fbError = '';
+    const txt = $('sFb').value.trim();
+    if(txt){
+      const c = parseFbConfig(txt);
+      if(!c){ fbError = 'Configuration Firebase illisible : collez tout le bloc « const firebaseConfig = {…} ».'; updateSyncStatus(); return; }
+      const old = store.get('fbcfg', null);
+      store.set('fbcfg', c);
+      if(window.firebase && firebase.apps && firebase.apps.length && !same(old, c)){ alert('Configuration enregistrée. La page va se recharger : reconnectez-vous ensuite.'); location.reload(); return; }
+    }
+    if(!store.get('fbcfg', null)){ fbError = "Collez d'abord la configuration Firebase."; updateSyncStatus(); return; }
+    const email = $('sFbEmail').value.trim(), pass = $('sFbPass').value;
+    if(!email || !pass){ fbError = "Saisissez l'e-mail et le mot de passe créés dans Firebase."; updateSyncStatus(); return; }
+    $('fbStatus').textContent = 'Connexion…';
+    if(!(await fbInit())) return;
+    try{ await firebase.auth().signInWithEmailAndPassword(email, pass); $('sFbPass').value = ''; }
+    catch(e){
+      fbError = /operation-not-allowed/.test(e.code) ? 'Activez « E-mail/Mot de passe » dans Firebase → Authentication.'
+        : /invalid|wrong-password|user-not-found/.test(e.code) ? 'E-mail ou mot de passe incorrect.'
+        : /network/.test(e.code) ? 'Pas de connexion internet.' : 'Erreur : ' + (e.code || e.message);
+      updateSyncStatus();
+    }
+  };
+  $('fbLogout').onclick = async () => { if(window.firebase && firebase.apps.length) await firebase.auth().signOut(); };
+  updateSyncStatus();
+  if(store.get('fbcfg', null)) fbInit();
+
+  /* ================= Minuteurs, match, compte à rebours ================= */
+  const timers = [];
+  function addTimer(sec, label, kind = 'simple', endMsg = ''){
+    timers.push({end: Date.now() + sec*1000, total: sec, label, kind, endMsg, said: new Set()}); renderTimers();
+  }
+  const fmtClock = s => { const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ':' + pad2(m) : m) + ':' + pad2(x); };
+  function renderTimers(){
+    const ic = {simple:'⏱', match:'🎯', countdown:'🎆'};
+    $('timers').innerHTML = timers.map((t, i) => {
+      const s = Math.max(0, Math.ceil((t.end - Date.now())/1000));
+      return `<div class="timer"><span>${ic[t.kind]} ${esc(t.label)}</span><b>${fmtClock(s)}</b><button data-i="${i}" title="Annuler">✕</button></div>`;
+    }).join('');
+    $('timers').querySelectorAll('button').forEach(b => b.onclick = () => { timers.splice(+b.dataset.i, 1); renderTimers(); });
+  }
+  setInterval(() => {
+    const now = Date.now();
+    for(let i = timers.length - 1; i >= 0; i--){
+      const t = timers[i], rem = Math.ceil((t.end - now)/1000);
+      if(rem <= 0){
+        timers.splice(i, 1);
+        if(t.kind === 'match'){ beep(3); speak(t.endMsg || 'Stop ! Fin du match.', {force:true}); addMsg('j', '🎯 ' + esc(t.endMsg || 'Stop ! Fin du match.')); }
+        else if(t.kind === 'countdown'){ fanfare(); speak(t.endMsg, {force:true}); addMsg('j', '🎆 ' + esc(t.endMsg)); }
+        else { beep(); reply(`${cfg.name}, le minuteur ${t.label} est terminé.`); }
+        continue;
+      }
+      if(t.kind === 'match') for(const ms of [3600, 1800, 900, 600, 300, 60, 30]){
+        if(rem <= ms && !t.said.has(ms)){ t.said.add(ms);
+          if(t.total > ms + 5 && rem > ms - 3){ beep(1); speak(ms >= 60 ? `Plus que ${durationText(ms)}.` : 'Plus que 30 secondes.', {force:true}); } }
+      }
+      if(t.kind === 'countdown' && rem <= 10 && !t.said.has(rem)){ t.said.add(rem); speak(String(rem), {force:true, rate:1.15, noRepeat:true}); }
+    }
+    if(timers.length) renderTimers(); else if($('timers').innerHTML) $('timers').innerHTML = '';
+  }, 250);
+  // Rappels à heure fixe (vérifiés toutes les 2 secondes, y compris ceux manqués pendant que la page était fermée)
+  function checkReminders(){
+    const now = Date.now(), list = L('rappels'); let fired = false;
+    for(const r of list) if(!r.done && r.at <= now){
+      r.done = fired = true; beep(2);
+      reply(now - r.at > 120000 ? `${cfg.name}, rappel manqué de ${sayTime(new Date(r.at))} : ${r.text}.` : `${cfg.name}, rappel : ${r.text}.`);
+    }
+    if(fired) saveList('rappels', list.filter(r => !r.done));
+  }
+  setInterval(checkReminders, 2000);
+
+  const NUMS = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,quarantecinq:45,cinquante:50,soixante:60};
+  function parseDuration(n){
+    let total = 0, found = false;
+    const re = /(\d+|[a-z]+)\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)\b/g; let m;
+    while((m = re.exec(n))){
+      const v = /^\d+$/.test(m[1]) ? +m[1] : NUMS[m[1]]; if(!v) continue;
+      found = true; const u = m[2];
+      total += /^h/.test(u) ? v*3600 : /^m/.test(u) ? v*60 : v;
+    }
+    if(/et demie/.test(n) && /minute/.test(n)) total += 30;
+    return found ? total : null;
+  }
+  function durationText(s){
+    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60, p = [];
+    if(h) p.push(h + (h > 1 ? ' heures' : ' heure')); if(m) p.push(m + (m > 1 ? ' minutes' : ' minute')); if(sec) p.push(sec + ' secondes');
+    return p.join(' ');
+  }
+  // Heure : « à 15 h 30 », « à 9 heures », « à midi », « demain à 8 h », « à 15 h et demie »
+  function parseClock(n){
+    let day = /\bapres demain\b/.test(n) ? 2 : /\bdemain\b/.test(n) ? 1 : 0, h, mi = 0, m;
+    if(/\ba midi\b/.test(n)) h = 12;
+    else if(/\ba minuit\b/.test(n)) h = 0;
+    else if((m = n.match(/\ba (\d{1,2})(?: ?(?:h|heures?) ?(\d{1,2})?| (\d{2})\b)/))){ h = +m[1]; mi = +(m[2] || m[3] || 0); }
+    else return null;
+    if(/et demie/.test(n)) mi = 30; else if(/et quart/.test(n)) mi = 15; else if(/moins le quart/.test(n)){ h = (h + 23) % 24; mi = 45; }
+    if(h > 23 || mi > 59) return null;
+    const d = new Date(); d.setDate(d.getDate() + day); d.setHours(h, mi, 0, 0);
+    if(!day && d <= new Date()) d.setDate(d.getDate() + 1);
+    return d;
+  }
+
+  /* ================= Ouverture de pages ================= */
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  async function openUrl(url, label){
+    const w = window.open(url, '_blank', 'noopener');
+    if(w === null){ // bloqué (iPhone notamment) → bouton
+      await reply(`Voici ${label}, touchez le lien pour l'ouvrir.`,
+        `Voici ${esc(label)} : <a href="${esc(url)}" target="_blank" rel="noopener">ouvrir ↗</a>`);
+    } else await reply(`J'ouvre ${label}.`);
+  }
+
+  /* ================= Briefing ================= */
+  function briefingText(){
+    const d = new Date(), h = d.getHours(), parts = [`${h < 5 || h >= 18 ? 'Bonsoir' : 'Bonjour'} ${cfg.name}. Nous sommes le ${fmtDate.format(d)}.`];
+    if(weather) parts.push(weatherSentence());
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const rem = L('rappels').filter(r => r.at <= end.getTime());
+    if(rem.length) parts.push(`Vous avez ${rem.length} rappel${rem.length > 1 ? 's' : ''} aujourd'hui : ` + rem.slice(0, 3).map(r => `à ${sayTime(new Date(r.at))}, ${r.text}`).join(' ; ') + '.');
+    const nc = nextCompetitions(1)[0];
+    if(nc) parts.push('Prochaine compétition : ' + compSentence(nc) + '.');
+    const nn = L('notes').length, nk = L('courses').length;
+    if(nn) parts.push(`${nn} note${nn > 1 ? 's' : ''} en attente.`);
+    if(nk) parts.push(`${nk} article${nk > 1 ? 's' : ''} sur la liste de courses.`);
+    return parts.join(' ');
+  }
+
+  /* ================= Commandes ================= */
+  const LANGS = {anglais:['en-GB','anglais'], espagnol:['es-ES','espagnol'], catalan:['ca-ES','catalan'], italien:['it-IT','italien'],
+                 allemand:['de-DE','allemand'], portugais:['pt-PT','portugais'], neerlandais:['nl-NL','néerlandais']};
+  const FLAG = {anglais:'🇬🇧', espagnol:'🇪🇸', catalan:'🏴', italien:'🇮🇹', allemand:'🇩🇪', portugais:'🇵🇹', neerlandais:'🇳🇱'};
+  let lastAnnounce = '';
+  async function handle(input){
+    const text = input.trim(); if(!text) return;
+    addMsg('me', esc(text));
+    const raw = text.replace(/^\s*(ok |dis |hey |hé |he )?jarvis[\s,.!:]*/i, '').trim();
+    const n = norm(raw);
+    if(!n){ await reply(`Oui ${cfg.name} ?`); return; }
+    let m;
+
+    // — Silence, répétition
+    if(/^(stop|arrete|tais toi|silence|chut)\b/.test(n) && n.length < 20){ synth && synth.cancel(); setMode(''); addMsg('j','(silence)'); return; }
+    if(/^(repete|repete l annonce|redis|peux tu repeter)\b/.test(n)){
+      if(/annonce/.test(n) && lastAnnounce){ chime(); setTimeout(() => speak(lastAnnounce, {force:true}), 1400); addMsg('j', '📢 ' + esc(lastAnnounce)); }
+      else await reply(lastSpoken || "Je n'ai rien dit pour le moment.");
+      return;
+    }
+    // — Annonce au micro
+    if((m = raw.match(/^annonce[rz]?\s*:?\s*(.+)/i))){
+      lastAnnounce = m[1].trim(); chime(); addMsg('j', '📢 ' + esc(lastAnnounce));
+      setTimeout(() => speak(lastAnnounce, {force:true, rate:.95}), 1400); return;
+    }
+    // — Briefing
+    if(/^(briefing|bonjour|salut|bonsoir|coucou|quoi de neuf|resume du jour|programme du jour|ma journee)\b/.test(n) && n.length < 30){ await reply(briefingText()); return; }
+    if(/^(merci|merci beaucoup)\b/.test(n) && n.length < 20){ await reply(`À votre service, ${cfg.name}.`); return; }
+
+    // — Heure, date, météo
+    if(/\b(quelle heure|l heure)\b/.test(n) && n.length < 40){ await reply(`Il est ${sayTime(new Date())}.`); return; }
+    if(/\b(quel jour|quelle date|la date|on est quel)\b/.test(n) && n.length < 40){ await reply(`Nous sommes le ${fmtDate.format(new Date())}.`); return; }
+    if(/\b(meteo|temps fait|quel temps|temperature dehors|va t il pleuvoir|il pleut)\b/.test(n) && n.length < 60){ await reply(weatherSentence()); return; }
+
+    // — Notes
+    if(/\b(efface|supprime|vide|oublie)\b.*\bnotes\b/.test(n)){ saveList('notes', []); await reply('Toutes les notes sont effacées.'); return; }
+    if((m = n.match(/\b(?:efface|supprime)\b.*\bnote (\d+)\b/))){
+      const a = L('notes'), i = +m[1] - 1;
+      if(a[i]){ const x = a.splice(i, 1)[0]; saveList('notes', a); await reply(`Note supprimée : ${x.t}.`); } else await reply("Ce numéro de note n'existe pas.");
+      return;
+    }
+    if(/\b(lis|lire|relis|quelles sont|donne moi|rappelle moi)\b.*\bnotes?\b/.test(n) || /^mes notes$/.test(n)){
+      const a = L('notes');
+      await reply(a.length ? `Vous avez ${a.length} note${a.length > 1 ? 's' : ''}. ` + a.map((x, i) => `${i+1} : ${x.t}`).join('. ') + '.' : "Vous n'avez aucune note.");
+      return;
+    }
+    if((m = raw.match(/^(?:prends note|prendre note|nouvelle note|ajoute une note|note|retiens)\s*(?:que |de |d'|qu')?\s*:?\s*(.+)/i)) && !/^notes?\s*$/i.test(raw)){
+      const a = L('notes'); a.push({t:m[1].trim(), d:Date.now()}); saveList('notes', a);
+      await reply(`C'est noté : ${m[1].trim()}.`); return;
+    }
+
+    // — Liste de courses
+    if(/^(vide|efface|supprime) (la |ma )?(liste|courses)( de courses| des courses)?$/.test(n)){ saveList('courses', []); await reply('La liste de courses est vide.'); return; }
+    if((m = raw.match(/^(?:retire|enl[eè]ve|supprime|raye)\s+(.+?)\s+(?:de|des)\s+(?:la |ma )?(?:liste|courses)/i))){
+      const what = norm(m[1].replace(/^(le|la|les|l'|du|de la|des)\s*/i, '')), a = L('courses');
+      const i = a.findIndex(x => norm(x.t).includes(what) || what.includes(norm(x.t)));
+      if(i >= 0){ const x = a.splice(i, 1)[0]; saveList('courses', a); await reply(`${x.t} retiré de la liste.`); } else await reply(`Je ne trouve pas ${m[1]} dans la liste.`);
+      return;
+    }
+    if((m = raw.match(/^(?:ajoute[rz]?|mets|rajoute)\s+(.+?)\s+(?:à|a|sur|dans|aux)\s+(?:la |ma )?(?:liste|courses)/i))){
+      const items = m[1].split(/\s*(?:,|\bet\b)\s*/i).map(s => s.trim()).filter(Boolean);
+      const a = L('courses'); items.forEach(t => a.push({t})); saveList('courses', a);
+      await reply(`Ajouté à la liste : ${items.join(', ')}.`); return;
+    }
+    if(/\b(liste de courses|liste des courses|les courses|ma liste)\b/.test(n) || /\b(lis|quoi|qu y a t il)\b.*\bliste\b/.test(n)){
+      const a = L('courses');
+      await reply(a.length ? `Sur la liste : ${a.map(x => x.t).join(', ')}.` : 'La liste de courses est vide.'); return;
+    }
+
+    // — Rappels
+    if(/^(rappelle moi|rappelle nous|rappel|fais moi penser|previens moi|n oublie pas de me rappeler)\b/.test(n)){
+      let what = raw.replace(/^.*?(?:rappelle[- ]?(?:moi|nous)?|rappel|fais[- ]moi penser|préviens[- ]moi|previens[- ]moi)\s*/i, '')
+        .replace(/\b(après-demain|apres-demain|demain)\b\s*/i, '')
+        .replace(/(?:^|\s)à\s*(?:midi|minuit|\d{1,2}\s*(?:h|heures?|:)?\s*\d{0,2})(?:\s*(?:et demie|et quart|moins le quart))?\s*/i, '')
+        .replace(/\bdans\s+\S+\s*(?:h|heures?|minutes?|min|secondes?)(?:\s*(?:et\s*)?\S+\s*(?:minutes?|min))?\s*/i, '')
+        .replace(/^(?:de |d'|d’|qu'|que |pour |:)\s*/i, '').trim() || 'votre rappel';
+      let at = null;
+      if(/\bdans\b/.test(n)){ const s = parseDuration(n); if(s) at = new Date(Date.now() + s*1000); }
+      if(!at) at = parseClock(n);
+      if(!at){ await reply('À quelle heure ? Dites par exemple : rappelle-moi à 15 heures d\'appeler le club.'); return; }
+      const a = L('rappels'); a.push({at: at.getTime(), text: what}); saveList('rappels', a);
+      const dayW = fmtWhen(at.getTime()).replace(/\s*\d+h\d+$/, '');
+      await reply(`Entendu. Je vous rappellerai ${dayW} à ${sayTime(at)} : ${what}. Laissez Jarvis ouvert pour que je puisse vous prévenir.`);
+      return;
+    }
+    if(/\b(mes rappels|liste des rappels|quels rappels)\b/.test(n)){
+      const a = L('rappels');
+      await reply(a.length ? a.map(r => `${fmtWhen(r.at)} : ${r.text}`).join('. ') + '.' : "Vous n'avez aucun rappel programmé."); return;
+    }
+
+    // — Agenda des compétitions
+    if(/\b(prochain|prochaine|prochains|prochaines)\b.*\b(championnats?|competitions?|concours|matchs?)\b/.test(n) && !parseDuration(n)){
+      const c = nextCompetitions(n.match(/\bprochain(e)?s\b/) ? 3 : 1);
+      await reply(c.length ? (c.length > 1 ? 'Prochaines compétitions : ' : 'Prochaine compétition : ') + c.map(compSentence).join(' ; ') + '.'
+                           : "Aucune compétition à venir dans votre agenda. Ajoutez-les dans le carnet, onglet Agenda tir."); return;
+    }
+    if(/\b(agenda|calendrier)\b/.test(n) && n.length < 40){
+      const c = nextCompetitions(5);
+      await reply(c.length ? 'Au programme : ' + c.map(compSentence).join(' ; ') + '.' : 'Votre agenda des compétitions est vide.'); return;
+    }
+
+    // — Chrono de match / préparation
+    if(/\b(preparation|essais)\b/.test(n) || /\b(match|serie|epreuve)\b/.test(n) && /\b(chrono|lance|demarre|commence|top|depart|de \d|de [a-z]+ (minutes?|heures?))\b/.test(n)){
+      const s = parseDuration(n);
+      if(s){
+        const prep = /\b(preparation|essais)\b/.test(n);
+        const label = prep ? 'Préparation et essais' : 'Match ' + durationText(s);
+        addTimer(s, label, 'match', prep ? 'Fin de la préparation. Le match va commencer.' : 'Stop ! Fin du match.');
+        beep(1); await speak(prep ? `Début de la préparation et des essais, ${durationText(s)}.` : `Début du match, ${durationText(s)}. Vous pouvez commencer.`, {force:true});
+        addMsg('j', `🎯 ${esc(label)} lancé. Annonces à 30, 15, 10, 5 et 1 minute(s), puis 30 secondes.`); return;
+      }
+    }
+    // — Compte à rebours
+    if(/\bcompte a rebours\b/.test(n) || /\b(nouvel an|bonne annee)\b/.test(n) && /\b(compte|rebours|lance)\b/.test(n)){
+      let end = null, msg = "C'est l'heure !";
+      if(/\b(nouvel an|bonne annee)\b/.test(n)){ const y = new Date().getFullYear() + 1; end = new Date(y, 0, 1, 0, 0, 0); }
+      else if(/\bjusqu\b/.test(n)) end = parseClock(n);
+      if(end){
+        if(end.getMonth() === 0 && end.getDate() === 1 && end.getHours() === 0 && end.getMinutes() === 0) msg = `Bonne année ${end.getFullYear()} ! Meilleurs vœux à tous !`;
+        const s = Math.round((end - Date.now())/1000);
+        addTimer(s, 'jusqu\'à ' + hhmm(end), 'countdown', msg);
+        await reply(`Compte à rebours lancé jusqu'à ${sayTime(end)}. Je compterai les dix dernières secondes.`); return;
+      }
+      const s = parseDuration(n);
+      if(s){ addTimer(s, durationText(s), 'countdown', msg); await reply(`Compte à rebours de ${durationText(s)} lancé.`); return; }
+      await reply('Jusqu\'à quand ? Dites par exemple : compte à rebours jusqu\'à minuit, ou compte à rebours 30 secondes.'); return;
+    }
+    // — Minuteur simple
+    if(/\b(minuteur|chrono|timer)\b/.test(n)){
+      const s = parseDuration(n);
+      if(s){ addTimer(s, durationText(s)); await reply(`Minuteur de ${durationText(s)} lancé.`); }
+      else await reply('Pour combien de temps ? Dites par exemple : minuteur dix minutes.');
+      return;
+    }
+
+    // — Itinéraire
+    if(/^(emmene moi|emmenes moi|conduis moi|itineraire|trajet|guide moi|route vers|direction|comment aller)\b/.test(n)){
+      const dest = raw.replace(/^.*?(?:emm[eè]nes?[- ]moi|conduis[- ]moi|itin[ée]raire|trajet|guide[- ]moi|route vers|direction|comment aller)\s*(?:jusqu['’]à|jusqu['’]au|vers|pour|à|a|au|aux|chez)?\s*/i, '').trim();
+      if(!dest){ await reply('Où voulez-vous aller ?'); return; }
+      const url = isIOS ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(dest) + '&dirflg=d'
+                        : 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
+      await openUrl(url, 'l\'itinéraire vers ' + dest); return;
+    }
+    // — Appeler / message
+    if(/^(appelle|appeler|telephone a|telephone)\b/.test(n)){
+      const c = findContact(n.replace(/^(appelle|appeler|telephone a|telephone)\s*/, ''));
+      if(!c){ await reply("Je ne trouve pas ce contact. Ajoutez-le dans le carnet, onglet Contacts."); return; }
+      await reply(`J'appelle ${c.name}.`, `📞 J'appelle ${esc(c.name)} – <a href="tel:${esc(c.tel.replace(/[^\d+]/g,''))}">appeler ↗</a>`);
+      location.href = 'tel:' + c.tel.replace(/[^\d+]/g, ''); return;
+    }
+    if(/^(envoie un |envoyer un |ecris un )?(message|sms|texto)\b/.test(n)){
+      const c = findContact(n);
+      if(!c){ await reply("Je ne trouve pas ce contact. Ajoutez-le dans le carnet, onglet Contacts."); return; }
+      const first = c.name.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      let body = (raw.split(new RegExp(first, 'i')).slice(1).join(' ') || '')
+        .replace(new RegExp('^\\s*' + c.name.split(/\s+/).slice(1).join('\\s+'), 'i'), '')
+        .replace(/^\s*(?::|,|pour (?:lui )?dire|disant|que|qu')\s*/i, '').trim();
+      const num = c.tel.replace(/[^\d+]/g, '');
+      const url = 'sms:' + num + (body ? (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(body) : '');
+      await reply(`Message pour ${c.name}${body ? ' : ' + body : ''}.`, `💬 Message pour ${esc(c.name)}${body ? ' : « ' + esc(body) + ' »' : ''} – <a href="${esc(url)}">ouvrir ↗</a>`);
+      location.href = url; return;
+    }
+    // — Playlists
+    if((m = raw.match(/^(?:lance|mets|joue|ouvre|démarre|demarre)\s+(?:la |une |ma |mes |de la )?(?:playlist|musique)\s*(.*)$/i)) || (m = raw.match(/^playlist\s+(.+)/i))){
+      const q = norm(m[1] || ''), pl = L('playlists');
+      const p = q ? pl.find(x => norm(x.name) === q) || pl.find(x => norm(x.name).includes(q) || q.includes(norm(x.name))) : pl[0];
+      if(p){ await openUrl(p.url, 'la playlist ' + p.name); return; }
+      if(q){ await openUrl('https://www.youtube.com/results?search_query=' + encodeURIComponent(m[1] + ' playlist'), 'une recherche de playlist ' + m[1]); return; }
+      await reply('Quelle playlist ? Ajoutez vos playlists dans le carnet, onglet Playlists.'); return;
+    }
+
+    // — Recherche, ouverture de raccourcis
+    if((m = n.match(/^(?:cherche|recherche|google)\s+(.+)/))){
+      await openUrl('https://www.google.com/search?q=' + encodeURIComponent(m[1]), 'la recherche ' + m[1]); return; }
+    if((m = n.match(/^(?:ouvre|ouvrir|lance|affiche|va sur|montre moi)\s+(?:le |la |les |l |mon |ma |mes )?(.+)/))){
+      const l = findLink(m[1]);
+      if(l){ await openUrl(l.url, l.name); return; }
+      if(!cfg.key){ await reply(`Je ne trouve pas de raccourci « ${m[1]} ». Vous pouvez l'ajouter avec le bouton Modifier.`); return; }
+    }
+
+    // — Avec l'IA : traduction et rédaction
+    if(/^(traduis|traduit|traduire|traduction|comment dit on|comment on dit)\b/.test(n)){
+      if(!cfg.key){ await reply("Pour traduire, j'ai besoin de la clé d'API dans les réglages."); return; }
+      const lm = n.match(/\b(anglais|espagnol|catalan|italien|allemand|portugais|neerlandais)\b/);
+      if(!lm){ await reply('Dans quelle langue ? Anglais, espagnol, catalan, italien, allemand, portugais ou néerlandais.'); return; }
+      const key = lm[1], [lang, langName] = LANGS[key];
+      let src = /^(comment dit on|comment on dit)/.test(n)
+        ? raw.replace(/^.*?comment (?:dit[- ]on|on dit)\s*/i, '').replace(/\s+en\s+\S+\s*\??\s*$/i, '')
+        : raw.replace(new RegExp('^.*?\\b' + langName.replace('é','[ée]') + '\\b\\s*:?\\s*', 'i'), '');
+      src = src.replace(/^[«"“]\s*|\s*[»"”]$/g, '').trim();
+      if(!src){ await reply('Que dois-je traduire ?'); return; }
+      setMode('thinking');
+      const r = await callClaude(`Tu es un traducteur professionnel. Traduis le texte de l'utilisateur en ${langName}, avec un ton naturel. Réponds uniquement par la traduction, sans guillemets, sans explication.`, [{role:'user', content:src}], 400);
+      setMode('');
+      if(!r.ok){ await reply(r.error); return; }
+      addMsg('j', `${FLAG[key]} ${esc(r.text)}`, r.text);
+      await speak(r.text, {lang}); return;
+    }
+    if(/^(ecris|ecrire|redige|rediger|ecris moi|redige moi|prepare un message|prepare moi un message)\b/.test(n)){
+      if(!cfg.key){ await reply("Pour rédiger, j'ai besoin de la clé d'API dans les réglages."); return; }
+      setMode('thinking');
+      const r = await callClaude(`Tu rédiges pour ${cfg.name}, président du comité départemental de tir sportif des Pyrénées-Orientales et bénévole à la Ligue de tir Languedoc-Roussillon. ` +
+        `Écris en français le texte demandé, prêt à être copié-collé : ton adapté au destinataire, concis, sans markdown, sans titre, sans commentaire avant ou après. Signe « ${cfg.name} » si c'est un message.`,
+        [{role:'user', content:raw}], 900);
+      setMode('');
+      if(!r.ok){ await reply(r.error); return; }
+      addMsg('j', esc(r.text), r.text);
+      await speak(r.text); return;
+    }
+
+    // — Sinon : conversation libre avec l'IA
+    if(!cfg.key){ await reply("Je n'ai pas compris. Pour que je puisse répondre à tout, ajoutez une clé d'API dans les réglages."); return; }
+    await askAI(raw);
+  }
+
+  /* ================= IA (Claude) ================= */
+  async function callClaude(system, messages, maxTokens){
+    try{
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body: JSON.stringify({model:cfg.model, max_tokens:maxTokens, system, messages})
+      });
+      const data = await r.json();
+      if(!r.ok){
+        const msg = data?.error?.message || ('erreur ' + r.status);
+        return {ok:false, error: r.status === 401 ? "La clé d'API est refusée. Vérifiez-la dans les réglages."
+          : r.status === 429 ? 'Trop de demandes pour le moment, réessayez dans un instant.'
+          : /credit|balance/i.test(msg) ? "Le crédit du compte API est épuisé. Rechargez-le sur la console Claude."
+          : 'Je rencontre un problème technique : ' + msg};
+      }
+      return {ok:true, text:(data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim() || '…'};
+    }catch(e){ return {ok:false, error:"Impossible de joindre le service d'intelligence artificielle. Vérifiez la connexion internet."}; }
+  }
+  const history = [];
+  async function askAI(text){
+    setMode('thinking');
+    history.push({role:'user', content:text});
+    while(history.length > 16) history.shift();
+    if(history[0].role !== 'user') history.shift();
+    const now = new Date();
+    const system = `Tu es J.A.R.V.I.S., l'assistant personnel de ${cfg.name}, avec le ton courtois, posé et légèrement pince-sans-rire du majordome d'Iron Man. ` +
+      `Tu réponds toujours en français, en vouvoyant. Tes réponses sont lues à voix haute : 1 à 4 phrases courtes, sans listes, sans markdown, sans emoji, sauf si on te demande explicitement plus de détails. ` +
+      `Nous sommes le ${fmtDate.format(now)}, il est ${now.getHours()}h${pad2(now.getMinutes())}. ` +
+      `${cfg.name} vit près de ${cfg.city.name} (Pyrénées-Orientales). Météo actuelle : ${weather ? weatherSentence() : 'inconnue'}. ` +
+      `Tu ne peux exécuter aucune action toi-même. Si on te demande de noter, rappeler, ajouter aux courses, appeler, etc., indique la formule exacte à dire : « note : … », « rappelle-moi à 15 heures de … », « ajoute … à la liste », « appelle … », « annonce : … ». ` +
+      `Si tu ne connais pas une information récente, dis-le simplement plutôt que d'inventer.`;
+    const r = await callClaude(system, history, 500);
+    setMode('');
+    if(!r.ok){ history.pop(); await reply(r.error); return; }
+    history.push({role:'assistant', content:r.text});
+    await reply(r.text);
+  }
+
+  /* ================= Reconnaissance vocale ================= */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, busy = false, wakeOn = false, wakeRec = null;
+  function listenOnce(){
+    if(/Firefox\//.test(navigator.userAgent)){ addMsg('j', "Firefox ne gère pas la reconnaissance vocale. Ouvrez cette page avec Google Chrome sur le Mac (ou Safari sur iPhone). Vous pouvez aussi taper votre demande ci-dessus."); return; }
+    if(!SR){ addMsg('j', "La reconnaissance vocale n'est pas disponible dans ce navigateur. Utilisez Chrome sur Mac, Safari sur iPhone, ou tapez votre demande."); return; }
+    if(busy){ try{ rec && rec.stop(); }catch(e){} return; }
+    synth && synth.cancel();
+    stopWake();
+    rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+    let final = '', started = false, errShown = false;
+    $('status').textContent = 'Activation du micro…';
+    rec.onstart = () => { started = true; busy = true; setMode('listening'); };
+    rec.onaudiostart = () => { $('status').textContent = 'Micro actif – parlez…'; };
+    rec.onresult = e => {
+      let interim = '';
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        if(e.results[i].isFinal) final += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      }
+      $('status').textContent = (final + interim) || 'Je vous écoute…';
+    };
+    rec.onerror = e => {
+      errShown = true;
+      const M = {
+        'not-allowed': "L'accès au micro est refusé. Cliquez sur l'icône à gauche de l'adresse → Micro → Autoriser, puis rechargez. Sur Mac, vérifiez aussi Réglages Système → Confidentialité et sécurité → Micro → Google Chrome.",
+        'service-not-allowed': "Le service de reconnaissance vocale est refusé par le navigateur. Sur Mac, utilisez Google Chrome. Sur iPhone, activez la dictée (Réglages → Clavier).",
+        'audio-capture': "Aucun micro détecté. Vérifiez qu'un micro est branché et sélectionné dans Réglages Système → Son → Entrée.",
+        'network': "La reconnaissance vocale a besoin d'internet (elle passe par les serveurs de Google ou d'Apple). Vérifiez la connexion.",
+        'no-speech': "Je n'ai rien entendu. Touchez le réacteur et parlez juste après.",
+        'aborted': "Écoute interrompue.",
+        'language-not-supported': "Le français n'est pas disponible pour la reconnaissance vocale dans ce navigateur."
+      };
+      addMsg('j', esc(M[e.error] || ('Erreur de reconnaissance vocale : ' + e.error)));
+    };
+    rec.onend = async () => {
+      busy = false; setMode('');
+      if(!started && !errShown) addMsg('j', "Le micro n'a pas pu démarrer dans ce navigateur. Essayez avec Google Chrome (Mac) ou Safari (iPhone).");
+      if(final.trim()) await handle(final);
+      if($('optWake').checked) startWake();
+    };
+    try{ rec.start(); }catch(e){ busy = false; setMode(''); addMsg('j', esc('Impossible de démarrer le micro : ' + e.message)); }
+  }
+  // Mode veille : écoute continue du mot « Jarvis » (Chrome sur ordinateur)
+  function startWake(){
+    if(!SR || busy) return;
+    wakeOn = true; setMode('');
+    wakeRec = new SR(); wakeRec.lang = 'fr-FR'; wakeRec.continuous = true; wakeRec.interimResults = false;
+    wakeRec.onresult = async e => {
+      const t = e.results[e.results.length - 1][0].transcript;
+      const nt = norm(t);
+      const i = nt.search(/\b(jarvis|jarvi|jarvice|djarvis|jarviss)\b/);
+      if(i < 0) return;
+      const rest = nt.slice(i).replace(/^\S+\s*/, '');
+      stopWake();
+      if(rest.length > 2) { await handle(t); if($('optWake').checked) startWake(); }
+      else { await speak('Oui ?'); listenOnce(); }
+    };
+    wakeRec.onend = () => { if(wakeOn && !busy) setTimeout(() => { if(wakeOn && !busy) try{ wakeRec.start(); }catch(e){} }, 300); };
+    wakeRec.onerror = e => { if(e.error === 'not-allowed'){ $('optWake').checked = false; wakeOn = false; setMode(''); } };
+    try{ wakeRec.start(); }catch(e){}
+  }
+  function stopWake(){ wakeOn = false; if(wakeRec){ wakeRec.onend = null; try{ wakeRec.abort(); }catch(e){} wakeRec = null; } }
+  $('optWake').onchange = e => { store.set('wake', e.target.checked); e.target.checked ? startWake() : (stopWake(), setMode('')); };
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)) $('wakeWrap').style.display = 'none'; // non fiable sur iOS
+
+  /* iOS : la synthèse vocale doit être « débloquée » par un premier geste */
+  let unlocked = false;
+  function unlock(){ if(unlocked || !synth) return; unlocked = true; try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }catch(e){} }
+
+  reactor.onclick = () => { unlock(); listenOnce(); };
+  $('briefBtn').onclick = () => { unlock(); reply(briefingText()); };
+  $('sayForm').onsubmit = e => { e.preventDefault(); unlock(); const v = $('sayInput').value; $('sayInput').value = ''; handle(v); };
+  document.addEventListener('keydown', e => { if(e.code === 'Space' && document.activeElement === document.body){ e.preventDefault(); unlock(); listenOnce(); } });
+
+  /* ================= Fenêtre réglages ================= */
+  $('openSettings').onclick = () => {
+    $('sName').value = cfg.name; $('sKey').value = cfg.key; $('sModel').value = cfg.model; $('sCity').value = cfg.city.name; loadVoices();
+    $('settings').showModal();
+  };
+  $('saveSettings').onclick = async e => {
+    e.preventDefault();
+    cfg.name = $('sName').value.trim() || 'Monsieur';
+    cfg.key = $('sKey').value.trim(); cfg.model = $('sModel').value; cfg.voice = $('sVoice').value;
+    const city = $('sCity').value.trim() || 'Saint-Cyprien';
+    if(norm(city) !== norm(cfg.city.name)){
+      try{
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=fr&country=FR`);
+        const g = (await r.json()).results?.[0];
+        if(g) cfg.city = {name:g.name, lat:g.latitude, lon:g.longitude}; else alert('Ville introuvable, météo inchangée.');
+      }catch(err){}
+    }
+    saveCfg(); $('settings').close(); loadWeather(); updateAiHint();
+  };
+  function updateAiHint(){
+    $('aiHint').innerHTML = cfg.key ? '<br><span style="color:var(--ok)">● Conversation libre activée</span> – posez n\'importe quelle question.'
+                                    : '<br><span class="warn">● Conversation libre désactivée</span> – ajoutez une clé dans les réglages.';
+  }
+  updateAiHint();
+
+  /* ================= Démarrage ================= */
+  setMode('');
+  wxReady.then(() => addMsg('j', esc(briefingText())));
+  if(store.get('wake', false) && !/iPhone|iPad|iPod/.test(navigator.userAgent)){ $('optWake').checked = true; startWake(); }
+})();
+</script>
+</body>
+</html>
