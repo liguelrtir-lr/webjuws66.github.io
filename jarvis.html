@@ -82,6 +82,17 @@
   .link .ic{font-size:18px;display:block;margin-bottom:3px}
   .link .del{position:absolute;top:4px;right:6px;color:var(--err);display:none;cursor:pointer;font-size:14px}
   .editing .link .del{display:block}
+  .filter{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;margin-bottom:10px;outline:none}
+  .filter:focus{border-color:var(--cyan)}
+  .groups{max-height:560px;overflow:auto;padding-right:2px}
+  details.grp{border-top:1px solid var(--line);padding:6px 0}
+  details.grp:first-child{border-top:none}
+  details.grp summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:6px 2px;color:var(--cyan-soft);font-size:13.5px;font-weight:600}
+  details.grp summary::-webkit-details-marker{display:none}
+  details.grp summary::after{content:'▸';color:var(--muted);transition:.15s}
+  details.grp[open] summary::after{transform:rotate(90deg)}
+  details.grp summary .n{color:var(--muted);font-weight:400;margin-left:6px;font-size:12px}
+  details.grp .links{margin:6px 0 4px}
   .addrow{display:none;gap:6px;flex-direction:column;margin-top:10px}
   .editing .addrow{display:flex}
   .addrow input, .settings input, .settings select{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}
@@ -160,13 +171,14 @@
       <div class="panel" id="linksPanel">
         <h3 style="display:flex;justify-content:space-between;align-items:center">Raccourcis
           <button class="iconbtn" id="editLinks" style="padding:3px 9px;font-size:12px">Modifier</button></h3>
-        <div class="links" id="links"></div>
+        <input class="filter" id="linkFilter" placeholder="🔍 Filtrer (ex. match postal, 34, SIUS…)">
+        <div class="groups" id="groups"></div>
         <div class="addrow">
+          <div class="small">Ajouter un raccourci personnel (rangé dans « Mes ajouts ») :</div>
           <input id="newName" placeholder="Nom (ex. Résultats)">
           <input id="newUrl" placeholder="Adresse https://…">
           <input id="newIcon" placeholder="Emoji (facultatif)" maxlength="4">
           <button class="btn" id="addLink">Ajouter</button>
-          <button class="btn ghost" id="resetLinks">Remettre les liens par défaut</button>
         </div>
         <div class="small hint">Dites : <code>ouvre</code> + le nom d'un raccourci.</div>
         <div class="timers" id="timers"></div>
@@ -176,6 +188,9 @@
         « Quelle heure est-il ? »<br>
         « Quel temps fait-il ? »<br>
         « Ouvre mission bénévoles »<br>
+        « Ouvre classement match postal »<br>
+        « Ouvre palmarès en direct »<br>
+        « Ouvre portail comité 34 »<br>
         « Minuteur 10 minutes »<br>
         « Cherche championnat de France 10 m »<br>
         « Stop »<br>
@@ -275,49 +290,109 @@
   loadWeather(); setInterval(loadWeather, 30*60*1000);
 
   /* ================= Raccourcis ================= */
-  const DEFAULT_LINKS = [
-    {name:'Formulaires missions', url:'index.html', icon:'📋'},
-    {name:'Mission bénévoles', url:'mission-benevoles.html', icon:'🤝'},
-    {name:'Mission arbitres', url:'mission-arbitres.html', icon:'⚖️'},
-    {name:'Mission comité', url:'Mission-comite.html', icon:'🏛️'},
-    {name:'Encadrement jeunes', url:'mission-encadrement-jeunes.html', icon:'🎯'},
-    {name:'Formation', url:'formation.html', icon:'🎓'},
-    {name:'GitHub', url:'https://github.com/liguelrtir-lr', icon:'🐙'},
-    {name:'Gmail', url:'https://mail.google.com', icon:'✉️'},
-    {name:'Instagram Ligue', url:'https://www.instagram.com/ligue_de_tir_lr/', icon:'📸'},
-    {name:'Claude', url:'https://claude.ai', icon:'✳️'}
+  const GH = 'https://liguelrtir-lr.github.io/';
+  const GROUPS = [
+    {title:'Ligue LR – Missions', icon:'📋', base:GH+'webjuws66.github.io/', items:[
+      ['Formulaires missions Ligue','index.html','📋'], ['Mission bénévoles','mission-benevoles.html','🤝'],
+      ['Mission arbitres','mission-arbitres.html','⚖️'], ['Mission arbitres repas','mission-arbitres-repas.html','🍽️'],
+      ['Mission comité','Mission-comite.html','🏛️'], ['Encadrement jeunes','mission-encadrement-jeunes.html','🎯'],
+      ['Formation','formation.html','🎓'], ['Mission divers','divers.html','📎'],
+      ['Journée des champions','invitation_journee_champions.html','🏆']]},
+    {title:'Compétitions & résultats', icon:'🎯', base:GH+'resultats-tir/', items:[
+      ['Palmarès en direct','affichage_multicomp.html','📺'], ['Admin résultats','index_admin.html','🛠️'],
+      ['Inscription compétition','inscription_multicomp.html','📝'], ['Saisie des résultats','saisie_multicomp.html','⌨️'],
+      ['Liste des inscrits','liste_inscrits.html','👥'], ['Contacts des inscrits','contacts.html','✉️'],
+      ['Impression feuilles de séries','impression_series.html','🖨️'], ['Export SIUS séries','export_sius.html','📤'],
+      ['Export Meyton séries','export_meyton.html','📤'], ['Export Sport Quantum séries','export_sq.html','📤']]},
+    {title:'12 h par équipes', icon:'⏱️', base:GH+'resultats-tir/', items:[
+      ['12 h par équipes – Inscription','e12_inscription.html','📝'], ['12 h par équipes – Saisie','e12_saisie.html','⌨️'],
+      ['12 h par équipes – Classement','e12_classement.html','🏅'], ['12 h par équipes – Export Sport Quantum','e12_export_sq.html','📤']]},
+    {title:'Match Postal', icon:'📮', base:GH+'resultats-tir/', items:[
+      ['Match postal – Inscription','mp_inscription.html','📝'], ['Match postal – Confirmation de présence','mp_confirmation.html','✅'],
+      ['Match postal – Envoi des scores','mp_saisie.html','⌨️'], ['Match postal – Classement','mp_classement.html','🏅'],
+      ['Match postal – Administration','mp_admin.html','🛠️']]},
+    {title:'Les Petits Canons', icon:'🧒', base:GH+'resultats-tir/', items:[
+      ['Petits canons – Espace club','pc_club.html','🏠'], ['Petits canons – Classements','pc_classement.html','🏅'],
+      ['Petits canons – Administration','pc_admin.html','🛠️']]},
+    {title:'Outils SIUS / ISIS WEB', icon:'🧰', base:GH+'outils-competitions/', items:[
+      ['Outils compétition','index.html','🧰'], ['Convertisseur FFTir vers SIUS','convertisseur-fftir-sius.html','🔁'],
+      ['SIUS vers ISIS WEB','sius-isisweb.html','🔁']]},
+    {title:'Comité 66', icon:'🌞', base:GH, items:[
+      ['Site du comité 66','cdtir66/','🌐'], ['Administration site comité 66','cdtir66/admin/','🛠️'],
+      ['Portail formulaires comité 66','comit-_tir_66/index.html','📋'], ['Comité 66 – Mission arbitre','comit-_tir_66/arbitre.html','⚖️'],
+      ['Comité 66 – Demande de club','comit-_tir_66/club.html','🏠'], ['Comité 66 – Mission comité','comit-_tir_66/comite.html','🏛️'],
+      ['Comité 66 – Mission divers','comit-_tir_66/divers.html','📎']]},
+    {title:'Comité 34', icon:'🏙️', base:GH+'COMITE_34/', items:[
+      ['Portail formulaires comité 34','index.html','📋'], ['Comité 34 – Mission arbitre','arbitre.html','⚖️'],
+      ['Comité 34 – Demande de club','club.html','🏠'], ['Comité 34 – Mission comité','comite.html','🏛️'],
+      ['Comité 34 – Mission divers','divers.html','📎'], ['Comité 34 – Réglage des tarifs','reglages.html','⚙️']]},
+    {title:'Réseaux & outils', icon:'🌐', base:'', items:[
+      ['GitHub','https://github.com/liguelrtir-lr','🐙'], ['Gmail','https://mail.google.com','✉️'],
+      ['Instagram Ligue','https://www.instagram.com/ligue_de_tir_lr/','📸'], ['Instagram CDOS','https://www.instagram.com/cdos66_officiel/','📸'],
+      ['Claude','https://claude.ai','✳️']]}
   ];
-  let links = store.get('links', DEFAULT_LINKS);
-  function renderLinks(){
-    $('links').innerHTML = links.map((l,i) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener">
-      <span class="ic">${esc(l.icon || '🔗')}</span>${esc(l.name)}<span class="del" data-i="${i}" title="Supprimer">✕</span></a>`).join('');
-    $('links').querySelectorAll('.del').forEach(el => el.onclick = e => {
-      e.preventDefault(); e.stopPropagation(); links.splice(+el.dataset.i, 1); store.set('links', links); renderLinks(); });
+  let custom = store.get('custom', []);
+  function allLinks(){
+    const out = [];
+    GROUPS.forEach(g => g.items.forEach(([name, url, icon]) => out.push({name, url: g.base + url, icon, group: g.title})));
+    custom.forEach(l => out.push(Object.assign({group:'Mes ajouts'}, l)));
+    return out;
   }
+  const linkHtml = (l, del) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="ic">${esc(l.icon || '🔗')}</span>${esc(l.name)}${del !== undefined ? `<span class="del" data-i="${del}" title="Supprimer">✕</span>` : ''}</a>`;
+  function renderLinks(){
+    const f = norm($('linkFilter').value);
+    const toks = f ? f.split(' ') : [];
+    const match = (l, g) => !toks.length || toks.every(t => norm(l.name + ' ' + g).includes(t));
+    const openSet = store.get('open', ['Ligue LR – Missions']);
+    const blocks = GROUPS.map(g => {
+      const items = g.items.map(([name, url, icon]) => ({name, url: g.base + url, icon})).filter(l => match(l, g.title));
+      if(!items.length) return '';
+      return `<details class="grp" data-g="${esc(g.title)}" ${toks.length || openSet.includes(g.title) ? 'open' : ''}>
+        <summary><span>${g.icon} ${esc(g.title)}<span class="n">${items.length}</span></span></summary>
+        <div class="links">${items.map(l => linkHtml(l)).join('')}</div></details>`;
+    });
+    const cust = custom.map((l, i) => ({l, i})).filter(x => match(x.l, 'Mes ajouts'));
+    if(cust.length || $('linksPanel').classList.contains('editing'))
+      blocks.push(`<details class="grp" data-g="Mes ajouts" open><summary><span>⭐ Mes ajouts<span class="n">${cust.length}</span></span></summary>
+        <div class="links">${cust.map(x => linkHtml(x.l, x.i)).join('') || '<span class="small">Aucun pour le moment.</span>'}</div></details>`);
+    $('groups').innerHTML = blocks.join('') || '<div class="small">Aucun raccourci ne correspond.</div>';
+    $('groups').querySelectorAll('.del').forEach(el => el.onclick = e => {
+      e.preventDefault(); e.stopPropagation(); custom.splice(+el.dataset.i, 1); store.set('custom', custom); renderLinks(); });
+    if(!toks.length) $('groups').querySelectorAll('details.grp').forEach(d => d.ontoggle = () => {
+      const s = new Set(store.get('open', ['Ligue LR – Missions']));
+      d.open ? s.add(d.dataset.g) : s.delete(d.dataset.g); store.set('open', [...s]); });
+  }
+  $('linkFilter').oninput = renderLinks;
   $('editLinks').onclick = () => {
     const p = $('linksPanel'); p.classList.toggle('editing');
     $('editLinks').textContent = p.classList.contains('editing') ? 'Terminé' : 'Modifier';
+    renderLinks();
   };
   $('addLink').onclick = () => {
     const name = $('newName').value.trim(); let url = $('newUrl').value.trim();
     if(!name || !url) return;
-    if(!/^https?:\/\//i.test(url) && !/\.html?$/i.test(url)) url = 'https://' + url;
-    links.push({name, url, icon:$('newIcon').value.trim()}); store.set('links', links); renderLinks();
+    if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    custom.push({name, url, icon:$('newIcon').value.trim()}); store.set('custom', custom); renderLinks();
     $('newName').value = $('newUrl').value = $('newIcon').value = '';
   };
-  $('resetLinks').onclick = () => { links = DEFAULT_LINKS.slice(); store.set('links', links); renderLinks(); };
   renderLinks();
+  const STOP = new Set(['le','la','les','de','du','des','d','l','et','pour','un','une','au','aux','sur','page','site','moi']);
   function findLink(q){
-    const n = norm(q); if(!n) return null;
-    let best = null, score = 0;
-    for(const l of links){
-      const ln = norm(l.name);
-      if(ln === n) return l;
-      const words = n.split(' ').filter(w => w.length > 2);
-      const s = (ln.includes(n) || n.includes(ln) ? 5 : 0) + words.filter(w => ln.includes(w)).length;
-      if(s > score){ score = s; best = l; }
+    const n = norm(q).replace(/\bdouze\b/g,'12').replace(/\b12 heures?\b/g,'12 h').replace(/\bsoixante six\b/g,'66').replace(/\btrente quatre\b/g,'34');
+    const toks = n.split(' ').filter(t => t && !STOP.has(t));
+    if(!toks.length) return null;
+    let best = null, bestScore = 0;
+    for(const l of allLinks()){
+      const ln = norm(l.name), hay = ln + ' ' + norm(l.group);
+      if(ln === toks.join(' ')) return l;
+      const words = hay.split(' ');
+      const hits = toks.filter(t => words.some(w => w === t || (t.length > 3 && (w.startsWith(t) || t.startsWith(w) && w.length > 3)))).length;
+      if(!hits) continue;
+      const nameWords = ln.split(' ').filter(w => !STOP.has(w)).length;
+      const score = hits * 10 + (ln.includes(toks.join(' ')) ? 5 : 0) - Math.max(0, nameWords - hits);
+      if(score > bestScore){ bestScore = score; best = l; }
     }
-    return score ? best : null;
+    return bestScore >= 10 ? best : null;
   }
 
   /* ================= Voix (synthèse) ================= */
