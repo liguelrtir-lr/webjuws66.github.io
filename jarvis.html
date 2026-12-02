@@ -488,13 +488,16 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null, busy = false, wakeOn = false, wakeRec = null;
   function listenOnce(){
+    if(/Firefox\//.test(navigator.userAgent)){ addMsg('j', "Firefox ne gère pas la reconnaissance vocale. Ouvrez cette page avec Google Chrome sur le Mac (ou Safari sur iPhone). Vous pouvez aussi taper votre demande ci-dessus."); return; }
     if(!SR){ addMsg('j', "La reconnaissance vocale n'est pas disponible dans ce navigateur. Utilisez Chrome sur Mac, Safari sur iPhone, ou tapez votre demande."); return; }
     if(busy){ try{ rec && rec.stop(); }catch(e){} return; }
     synth && synth.cancel();
     stopWake();
     rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-    let final = '';
-    rec.onstart = () => { busy = true; setMode('listening'); };
+    let final = '', started = false, errShown = false;
+    $('status').textContent = 'Activation du micro…';
+    rec.onstart = () => { started = true; busy = true; setMode('listening'); };
+    rec.onaudiostart = () => { $('status').textContent = 'Micro actif – parlez…'; };
     rec.onresult = e => {
       let interim = '';
       for(let i = e.resultIndex; i < e.results.length; i++){
@@ -503,14 +506,25 @@
       $('status').textContent = (final + interim) || 'Je vous écoute…';
     };
     rec.onerror = e => {
-      if(e.error === 'not-allowed' || e.error === 'service-not-allowed') addMsg('j', "L'accès au micro est refusé. Autorisez-le dans les réglages du navigateur pour ce site.");
+      errShown = true;
+      const M = {
+        'not-allowed': "L'accès au micro est refusé. Cliquez sur l'icône à gauche de l'adresse → Micro → Autoriser, puis rechargez. Sur Mac, vérifiez aussi Réglages Système → Confidentialité et sécurité → Micro → Google Chrome.",
+        'service-not-allowed': "Le service de reconnaissance vocale est refusé par le navigateur. Sur Mac, utilisez Google Chrome. Sur iPhone, activez la dictée (Réglages → Clavier).",
+        'audio-capture': "Aucun micro détecté. Vérifiez qu'un micro est branché et sélectionné dans Réglages Système → Son → Entrée.",
+        'network': "La reconnaissance vocale a besoin d'internet (elle passe par les serveurs de Google ou d'Apple). Vérifiez la connexion.",
+        'no-speech': "Je n'ai rien entendu. Touchez le réacteur et parlez juste après.",
+        'aborted': "Écoute interrompue.",
+        'language-not-supported': "Le français n'est pas disponible pour la reconnaissance vocale dans ce navigateur."
+      };
+      addMsg('j', esc(M[e.error] || ('Erreur de reconnaissance vocale : ' + e.error)));
     };
     rec.onend = async () => {
       busy = false; setMode('');
+      if(!started && !errShown) addMsg('j', "Le micro n'a pas pu démarrer dans ce navigateur. Essayez avec Google Chrome (Mac) ou Safari (iPhone).");
       if(final.trim()) await handle(final);
       if($('optWake').checked) startWake();
     };
-    try{ rec.start(); }catch(e){ busy = false; }
+    try{ rec.start(); }catch(e){ busy = false; setMode(''); addMsg('j', esc('Impossible de démarrer le micro : ' + e.message)); }
   }
   // Mode veille : écoute continue du mot « Jarvis » (Chrome sur ordinateur)
   function startWake(){
